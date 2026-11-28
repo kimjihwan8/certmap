@@ -67,14 +67,32 @@ INSERT INTO tour_details (cert_id, store_id, overview, first_menu, menus, parkin
 SELECT t.cert_id, c.store_id, t.overview, t.first_menu, t.menus, t.parking, t.open_time, t.rest_day, t.license_no
 FROM staging.tour_detail t JOIN certs c USING (cert_id);
 
--- 3-3. 의미 검색 문서: 가게마다 '이름. 메뉴. 소개글' 한 덩어리.
---      메뉴를 넣는 이유: "물회", "어탕국수"처럼 메뉴로 찾을 때도 걸리게. 한 가게에 관광공사 인증이 둘이면 이어 붙인다
+-- 3-3. 의미 검색 문서: 인증 가게마다 '이름. 업종. 인증. 메뉴. (소개글)' 한 덩어리. 결정 일지 39번.
+--      전에는 소개글이 있는 가게(관광공사, 약 1천 곳)만 문서가 있어서, "국밥집"을 찾아도 소개글 있는 카페가 나왔다.
+--      소개글이 없는 가게도 이름·업종·인증·메뉴만으로 한 줄을 만들어 준다 — 의미 검색은 글자가 있어야 찾을 수 있다.
+--      메뉴를 넣는 이유: "물회", "어탕국수"처럼 메뉴로 찾을 때도 걸리게. 한 가게에 같은 소스 인증이 둘이면 이어 붙인다
+--      (빈칸은 concat_ws 가 건너뛴다. 원본 업종(food)은 상가 업종이 없는 가게(origin='cert')에만 쓴다)
+WITH c AS (
+  SELECT store_id,
+         string_agg(DISTINCT source, ', ') AS sources,
+         string_agg(DISTINCT food, ', ')   AS foods,
+         string_agg(DISTINCT menu, ', ')   AS menus
+  FROM certs GROUP BY store_id
+), t AS (
+  SELECT store_id,
+         string_agg(concat_ws('. ', nullif(concat_ws(', ', first_menu, menus), ''), overview), ' ') AS tour_text
+  FROM tour_details WHERE overview IS NOT NULL GROUP BY store_id
+)
 INSERT INTO store_texts (store_id, text)
 SELECT s.store_id,
-       s.name || '. ' || string_agg(concat_ws('. ', nullif(concat_ws(', ', t.first_menu, t.menus), ''), t.overview), ' ')
-FROM tour_details t JOIN stores s USING (store_id)
-WHERE t.overview IS NOT NULL
-GROUP BY s.store_id, s.name;
+       concat_ws('. ',
+         s.name,
+         coalesce(nullif(concat_ws(' ', s.cat_mid, s.cat_small), ''), c.foods),
+         c.sources,
+         '메뉴 ' || c.menus,
+         t.tour_text)
+FROM stores s JOIN c USING (store_id) LEFT JOIN t USING (store_id)
+WHERE s.cert_count > 0;
 
 -- 4. 색인: 데이터를 다 넣은 뒤에 만든다 (넣기 전에 만들면 행마다 색인을 고쳐서 느리다)
 CREATE INDEX stores_geom_idx ON stores USING gist (geom);           -- "이 좌표 반경 1km 안" 을 빠르게
