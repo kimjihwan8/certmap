@@ -5,7 +5,9 @@
  *   clusters   z12 까지. 격자 칸마다 원 하나 + 가게 수. 누르면 그 자리로 확대
  *   stores     z13 부터. 같은 건물(같은 좌표)의 가게는 점 하나 + 개수(n). 누르면 n=1 은 상세, n>1 은 건물 목록
  *              색 진하기 = 실린 공공 목록 수. LX 를 따로 칠하지 않는다 (결정 32번)
- *   results    사이드바 목록의 가게. 인증 없는 가게는 타일에 없어서 따로 찍고 이름도 단다
+ *   results    사이드바 목록(검색 결과)의 가게. 빨간 점 + 이름. 많으면 묶음(빨간 원 + 개수)
+ *              결과가 있으면 위 층(다른 인증 가게)은 흐리게 — 둘 다 진하면 어느 게 결과인지 안 보인다 (사용자 지적)
+ *   area       문장 검색의 범위 원 ("대전역 5km 안")
  *   highlight  목록에서 마우스를 올린 가게
  */
 import { useEffect, useRef } from "react";
@@ -27,15 +29,31 @@ export interface MapResult {
   name: string;
   lat: number;
   lon: number;
-  certified: boolean;
 }
 
-export function MapView({ onSelect, onReady, selected, results, highlight }: {
+// 결과가 있을 때 흐리게 할 바탕 층과, 원래 투명도
+const BASE_LAYERS = [["clusters", "circle-opacity", 0.85], ["stores", "circle-opacity", 1], ["cluster-count", "text-opacity", 1],
+  ["store-count", "text-opacity", 1], ["store-names", "text-opacity", 1]] as const;
+const RED = "#e5484d";
+
+/** 원(중심, 반지름 m)을 지도에 그릴 다각형으로. 지구를 평면으로 보는 근사지만 수 km 원에는 충분하다 */
+function circle(lat: number, lon: number, m: number): { type: "Polygon"; coordinates: [number, number][][] } {
+  const pts: [number, number][] = [];
+  for (let i = 0; i <= 64; i++) {
+    const a = (i / 64) * 2 * Math.PI;
+    pts.push([lon + (m * Math.cos(a)) / (111320 * Math.cos((lat * Math.PI) / 180)), lat + (m * Math.sin(a)) / 110540]);
+  }
+  return { type: "Polygon", coordinates: [pts] };
+}
+
+export function MapView({ onSelect, onReady, selected, results, highlight, area, fitKey }: {
   onSelect: (storeId: string, n: number) => void;     // n = 그 점에 겹친 가게 수
   onReady: (map: MapLibre) => void;                   // 검색이 지도 중심을 읽을 수 있게 지도 객체를 넘긴다
   selected: { lat: number; lon: number; label: string } | null;   // 고른 가게. 그 자리로 이동하고 이름 붙은 핀을 띄운다
   results: MapResult[];
   highlight: { lat: number; lon: number } | null;
+  area: { lat: number; lon: number; radius: number } | null;   // 문장 검색 범위. null 이면 안 그린다
+  fitKey: string | null;                                       // 바뀔 때마다 지도를 결과에 맞춘다 (새 문장 검색)
 }) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibre | null>(null);
@@ -44,18 +62,30 @@ export function MapView({ onSelect, onReady, selected, results, highlight }: {
   const select = useRef(onSelect);
   select.current = onSelect;
   // 결과·강조도 최신 값을 ref 에 담는다. 지도가 다 뜨기 전에 값이 오면 load 때 다시 반영한다
-  const latest = useRef({ results, highlight });
-  latest.current = { results, highlight };
+  const latest = useRef({ results, highlight, area });
+  latest.current = { results, highlight, area };
 
   function applyOverlays() {
     const map = mapRef.current;
     (map?.getSource("results") as GeoJSONSource | undefined)?.setData({
       type: "FeatureCollection",
-      features: latest.current.results.map((r) => ({
+      features: latest.current.results.map((r, i) => ({
         type: "Feature",
         geometry: { type: "Point", coordinates: [r.lon, r.lat] },
-        properties: { id: r.storeId, name: r.name, certified: r.certified },
+        properties: { id: r.storeId, name: r.name, rank: i },
       })),
+    });
+    // 결과가 있으면 바탕(다른 인증 가게)을 흐리게, 가게 이름은 숨긴다
+    const focus = latest.current.results.length > 0;
+    for (const [id, prop, full] of BASE_LAYERS) {
+      // 묶음(큰 파란 원)은 결과 묶음(빨간 원)과 헷갈려서 아예 숨기고, 가게 점만 흐리게 남긴다
+      const dimmed = id === "stores" ? full * 0.3 : 0;
+      if (map?.getLayer(id)) map.setPaintProperty(id, prop, focus ? dimmed : full);
+    }
+    const a = latest.current.area;
+    (map?.getSource("area") as GeoJSONSource | undefined)?.setData({
+      type: "FeatureCollection",
+      features: a ? [{ type: "Feature", geometry: circle(a.lat, a.lon, a.radius), properties: {} }] : [],
     });
     const h = latest.current.highlight;
     (map?.getSource("highlight") as GeoJSONSource | undefined)?.setData({
@@ -133,23 +163,50 @@ export function MapView({ onSelect, onReady, selected, results, highlight }: {
         paint: { "text-color": THEME.text, "text-halo-color": THEME.halo, "text-halo-width": 1.5 },
       });
 
-      // 목록의 가게: 빨간 테두리. 인증 가게는 위 층에 이미 이름이 있으니, 인증 없는 가게만 이름을 단다
-      map.addSource("results", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+      // 검색 범위 원: 옅은 면 + 점선 테두리 (결과 층 아래)
+      map.addSource("area", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+      map.addLayer({ id: "area-fill", type: "fill", source: "area", paint: { "fill-color": RED, "fill-opacity": 0.03 } });
       map.addLayer({
-        id: "results", type: "circle", source: "results",
-        paint: { "circle-color": "rgba(0,0,0,0)", "circle-radius": 8, "circle-stroke-color": "#e5484d", "circle-stroke-width": 2.5 },
+        id: "area-line", type: "line", source: "area",
+        paint: { "line-color": RED, "line-opacity": 0.5, "line-width": 1.5, "line-dasharray": [3, 2] },
+      });
+
+      // 목록의 가게: 빨간 점. 결과가 수백~천 곳이면(장소만 친 경우) 점이 뭉개지므로 가까운 것끼리 묶는다 (지도 라이브러리가 해 준다)
+      map.addSource("results", {
+        type: "geojson", data: { type: "FeatureCollection", features: [] },
+        cluster: true, clusterRadius: 40, clusterMaxZoom: 14,
       });
       map.addLayer({
-        id: "result-names", type: "symbol", source: "results",
-        filter: ["!", ["get", "certified"]],
-        layout: { "text-field": ["get", "name"], "text-size": 12, "text-font": FONT, "text-offset": [0, 1.2], "text-anchor": "top" },
-        paint: { "text-color": "#e5484d", "text-halo-color": THEME.halo, "text-halo-width": 1.5 },
+        id: "result-clusters", type: "circle", source: "results", filter: ["has", "point_count"],
+        paint: {
+          "circle-color": RED, "circle-opacity": 0.9,
+          "circle-radius": ["step", ["get", "point_count"], 12, 10, 15, 50, 19, 200, 24],
+          "circle-stroke-color": "#fff", "circle-stroke-width": 2,
+        },
+      });
+      map.addLayer({
+        id: "result-cluster-count", type: "symbol", source: "results", filter: ["has", "point_count"],
+        layout: { "text-field": ["get", "point_count_abbreviated"], "text-size": 12, "text-font": FONT, "text-allow-overlap": true },
+        paint: { "text-color": "#fff" },
+      });
+      map.addLayer({
+        id: "results", type: "circle", source: "results", filter: ["!", ["has", "point_count"]],
+        paint: { "circle-color": RED, "circle-radius": 6, "circle-stroke-color": "#fff", "circle-stroke-width": 2 },
+      });
+      // 결과 이름: 겹치는 이름은 지도 라이브러리가 알아서 뺀다 (목록 위쪽 가게부터 남도록 순서를 준다)
+      map.addLayer({
+        id: "result-names", type: "symbol", source: "results", filter: ["!", ["has", "point_count"]],
+        layout: {
+          "text-field": ["get", "name"], "text-size": 12, "text-font": FONT, "text-offset": [0, 0.9], "text-anchor": "top",
+          "symbol-sort-key": ["get", "rank"], "text-optional": true,
+        },
+        paint: { "text-color": "#b42318", "text-halo-color": THEME.halo, "text-halo-width": 1.5 },
       });
       // 목록에서 마우스를 올린 가게: 크게 깜빡이는 대신 굵은 테두리 하나 (움직임은 눈을 피곤하게 한다)
       map.addSource("highlight", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
       map.addLayer({
         id: "highlight", type: "circle", source: "highlight",
-        paint: { "circle-color": "rgba(229,72,77,0.18)", "circle-radius": 16, "circle-stroke-color": "#e5484d", "circle-stroke-width": 3 },
+        paint: { "circle-color": "rgba(229,72,77,0.18)", "circle-radius": 14, "circle-stroke-color": RED, "circle-stroke-width": 3 },
       });
       applyOverlays();
     });
@@ -162,17 +219,35 @@ export function MapView({ onSelect, onReady, selected, results, highlight }: {
       const id = e.features?.[0]?.properties?.id;
       if (typeof id === "string") select.current(id, 1);
     });
+    // 결과 묶음을 누르면 묶음이 풀리는 만큼 확대
+    map.on("click", "result-clusters", async (e) => {
+      const f = e.features?.[0];
+      if (!f) return;
+      const zoom = await (map.getSource("results") as GeoJSONSource).getClusterExpansionZoom(f.properties.cluster_id);
+      map.easeTo({ center: (f.geometry as unknown as { coordinates: [number, number] }).coordinates, zoom });
+    });
     map.on("click", "clusters", (e) => {
       map.easeTo({ center: e.lngLat, zoom: Math.min(map.getZoom() + 2, GRID_MAX_ZOOM + 1) });
     });
-    for (const layer of ["stores", "clusters", "results"]) {
+    for (const layer of ["stores", "clusters", "results", "result-clusters"]) {
       map.on("mouseenter", layer, () => (map.getCanvas().style.cursor = "pointer"));
       map.on("mouseleave", layer, () => (map.getCanvas().style.cursor = ""));
     }
     return () => map.remove();
   }, []);   // 지도는 처음 한 번만 만든다 (onReady 는 App 에서 useCallback 으로 고정돼 있다)
 
-  useEffect(applyOverlays, [results, highlight]);
+  useEffect(applyOverlays, [results, highlight, area]);
+
+  // 새 문장 검색: 결과가 다 보이게 지도를 맞춘다. 결과가 없으면 범위 원에 맞춘다
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !fitKey) return;
+    const pts: [number, number][] = results.map((r) => [r.lon, r.lat]);
+    if (pts.length === 0 && area) pts.push(...circle(area.lat, area.lon, area.radius).coordinates[0] as [number, number][]);
+    if (pts.length === 0) return;
+    const lons = pts.map((p) => p[0]), lats = pts.map((p) => p[1]);
+    map.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding: 48, maxZoom: 16 });
+  }, [fitKey]);   // 결과가 같은 검색에서 바뀌지는 않으므로 fitKey 만 본다
 
   // 가게를 고르면 그 자리로 이동하고, 핀 아래에 그 가게 이름을 붙인다.
   // 이름이 꼭 필요한 이유:
@@ -198,10 +273,19 @@ export function MapView({ onSelect, onReady, selected, results, highlight }: {
     <div className="map-wrap">
       <div ref={container} className="map" />
       <div className="legend" aria-label="범례">
-        <span><i style={{ background: THEME.dots[0] }} />목록 1개</span>
-        <span><i style={{ background: THEME.dots[1] }} />2개</span>
-        <span><i style={{ background: THEME.dots[2] }} />3개 이상</span>
-        <span><i className="n" style={{ background: THEME.dots[1] }}>3</i>같은 건물</span>
+        {results.length > 0 ? (
+          <>
+            <span><i style={{ background: RED }} />검색 결과 {results.length.toLocaleString()}곳</span>
+            <span><i style={{ background: THEME.dots[1], opacity: 0.35 }} />다른 인증 가게</span>
+          </>
+        ) : (
+          <>
+            <span><i style={{ background: THEME.dots[0] }} />목록 1개</span>
+            <span><i style={{ background: THEME.dots[1] }} />2개</span>
+            <span><i style={{ background: THEME.dots[2] }} />3개 이상</span>
+            <span><i className="n" style={{ background: THEME.dots[1] }}>3</i>같은 건물</span>
+          </>
+        )}
       </div>
     </div>
   );

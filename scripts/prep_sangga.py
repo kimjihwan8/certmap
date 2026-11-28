@@ -20,6 +20,7 @@
 """
 import csv
 import glob
+import html
 import json
 import os
 import sys
@@ -68,7 +69,7 @@ def row(r):
     full = r["상호명"] + (" " + r["지점명"] if r["지점명"] else "")
     return {
         "store_id": r["상가업소번호"],
-        "name_raw": r["상호명"], "branch_raw": r["지점명"],
+        "name_raw": html.unescape(r["상호명"]), "branch_raw": html.unescape(r["지점명"]),  # 원본에 '&amp;' 같은 HTML 글자가 섞여 있다
         "name_norm": name_norm(r["상호명"]), "name_core": name_core(r["상호명"]),
         "name_full_norm": name_norm(full),
         "cat_large": r["상권업종대분류명"], "cat_mid": r["상권업종중분류명"],

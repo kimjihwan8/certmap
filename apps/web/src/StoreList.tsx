@@ -15,6 +15,7 @@ export interface ListItem {
   sources: string[];           // 실린 인증 원본 이름들. 비어 있으면 '공공 인증 없음'
   categoryHit?: boolean;       // 업종 칩을 만족했는지 (업종 글자를 진하게)
   score?: { got: number; of: number };   // 조건 몇 개 중 몇 개를 만족했는지
+  evidence?: string;           // 문장 검색: 가게 글에서 검색문과 가장 가까운 문장 (있을 때만)
 }
 
 export function StoreList({ items, active, hitSources, onPick, onHover }: {
@@ -60,6 +61,7 @@ export function StoreList({ items, active, hitSources, onPick, onHover }: {
               );
             })}
           </div>
+          {it.evidence && <blockquote className="evidence">{it.evidence}</blockquote>}
         </li>
       ))}
     </ul>
