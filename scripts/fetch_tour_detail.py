@@ -60,13 +60,21 @@ def call(endpoint, **params):
     """API 한 번 호출. 응답 body 를 돌려준다."""
     q = urllib.parse.urlencode({"serviceKey": api_key(), "MobileOS": "ETC", "MobileApp": "certmap",
                                 "_type": "json", **params})
-    try:
-        with urllib.request.urlopen(f"{BASE}{endpoint}?{q}", timeout=60) as r:
-            text = r.read().decode("utf-8")
-    except urllib.error.HTTPError as e:
-        if e.code == 429:            # 한도 초과는 HTTP 429 로 온다 (2026-11-26 확인)
-            raise QuotaExceeded(endpoint) from e
-        raise
+    # 공공데이터 서버가 가끔 연결을 못 맺는다 (2026-11-27·28 SSL 연결 시간 초과로 매일 실행이 죽었다).
+    # 몇 번 쉬었다 다시 시도하고, 그래도 안 되면 오늘은 멈춘다 (받은 건 이미 파일에 있다)
+    for attempt in range(4):
+        try:
+            with urllib.request.urlopen(f"{BASE}{endpoint}?{q}", timeout=60) as r:
+                text = r.read().decode("utf-8")
+            break
+        except urllib.error.HTTPError as e:
+            if e.code == 429:            # 한도 초과는 HTTP 429 로 온다 (2026-11-26 확인)
+                raise QuotaExceeded(endpoint) from e
+            raise
+        except (urllib.error.URLError, TimeoutError) as e:
+            if attempt == 3:
+                raise QuotaExceeded(f"{endpoint} 연결 실패: {e}") from e
+            time.sleep(5 * (attempt + 1))
     # 예전 방식의 한도 초과 응답: _type=json 을 줘도 XML 글자로 온다
     if "LIMITED_NUMBER_OF_SERVICE_REQUESTS" in text:
         raise QuotaExceeded(endpoint)
