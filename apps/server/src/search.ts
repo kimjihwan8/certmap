@@ -64,26 +64,35 @@ export async function searchStores(q: string, lat: number, lon: number): Promise
 }
 
 /**
- * 장소 찾기: 상가의 건물 이름이 검색어와 정확히 같은 곳. 결정 일지 11번.
- * 좌표는 그 건물에 있는 가게들의 평균. LLM 이나 지도 API 에 묻지 않고 우리 데이터에서 찾는다.
+ * 장소 찾기: 상가의 건물 이름이나 동 이름이 검색어와 정확히 같은 곳. 결정 일지 11·41번.
+ * 좌표는 그 건물·동에 있는 가게들의 평균. LLM 이나 지도 API 에 묻지 않고 우리 데이터에서 찾는다.
  * '정확히 같은' 이름만 쓰는 이유: '대전역'이 들어간 이름으로 찾으면 '서대전역코아루써밋' 같은 아파트가 섞인다.
+ * 동 이름: 건물 이름만 보면 '연남동'처럼 같은 이름의 건물이 없는 동네를 못 찾는다. '성수동1가'·'2가'는 '성수동'으로 묶는다.
+ * 같은 이름이 여러 곳이면(은행동 = 대전 중구, 성남 중원구) 가게가 많은 곳부터. 치는 동안 목록에 다 보여서 고를 수 있다.
  */
 export interface PlaceHit {
   name: string;
   sgg: string | null;
   lat: number;
   lon: number;
-  stores: number;            // 그 건물에 있는 가게 수 (같은 이름의 건물이 여러 곳이면 큰 곳 먼저)
+  stores: number;            // 그 건물·동에 있는 가게 수 (같은 이름이 여러 곳이면 큰 곳 먼저)
 }
 
 export async function searchPlaces(q: string): Promise<PlaceHit[]> {
   const text = q.replace(/\s+/g, "");
   if (text.length < 2) return [];
   const { rows } = await pool.query(
-    `SELECT min(bldg_name) AS name, sgg, avg(lat) AS lat, avg(lon) AS lon, count(*)::int AS stores
-     FROM stores
-     WHERE replace(bldg_name, ' ', '') = $1 AND bldg_name IS NOT NULL AND lat IS NOT NULL
-     GROUP BY sgg ORDER BY stores DESC LIMIT 3`,
+    `SELECT * FROM (
+       SELECT min(bldg_name) AS name, sgg, avg(lat) AS lat, avg(lon) AS lon, count(*)::int AS stores
+       FROM stores
+       WHERE replace(bldg_name, ' ', '') = $1 AND bldg_name IS NOT NULL AND lat IS NOT NULL
+       GROUP BY sido, sgg
+       UNION ALL
+       SELECT $1, concat_ws(' ', sido, sgg), avg(lat), avg(lon), count(*)::int
+       FROM stores
+       WHERE regexp_replace(dong, '[0-9]+가$', '') = $1 AND dong IS NOT NULL AND lat IS NOT NULL
+       GROUP BY sido, sgg
+     ) p ORDER BY stores DESC LIMIT 3`,
     [text],
   );
   return rows.map((r) => ({ name: r.name, sgg: r.sgg, lat: r.lat, lon: r.lon, stores: r.stores }));
