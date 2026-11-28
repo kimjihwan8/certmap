@@ -36,7 +36,7 @@ export function App() {
   const [center, setCenter] = useState(START_CENTER);   // 근처 목록 기준점 = 지도를 옮긴 뒤의 중심
   const [placeName, setPlaceName] = useState<string | null>(null);   // 장소를 골랐으면 그 이름 ('대전역 근처')
   const [navigated, setNavigated] = useState(false);   // 방향키로 목록을 골랐는지. 그때만 엔터 = 가게 열기
-  const [asked, setAsked] = useState<{ text: string; result: AskResult } | null>(null);   // 마지막 문장 검색
+  const [asked, setAsked] = useState<{ text: string; result: AskResult; at: number } | null>(null);   // 마지막 문장 검색
   const [asking, setAsking] = useState<string | null>(null);   // 문장 검색 중인 문장 (Claude 응답에 2~3초 걸린다)
   const [askHover, setAskHover] = useState<{ lat: number; lon: number } | null>(null);
   const map = useRef<MapLibre | null>(null);
@@ -119,8 +119,8 @@ export function App() {
     const r = await load(() => askQuery(text, getCenter().lat, getCenter().lon));
     setAsking(null);
     if (!r) return;
-    setAsked({ text, result: r });
-    if (r.place) moveTo(r.place);
+    setAsked({ text, result: r, at: Date.now() });
+    if (r.place) setPlaceName(r.place.name);   // 지도 이동은 MapView 가 결과에 맞춰 한다 (fitKey)
   }
 
   function onQueryChange(q: string) {
@@ -186,12 +186,16 @@ export function App() {
     e.preventDefault();
   }
 
-  // 지도: 지금 보이는 목록의 가게를 찍고, 마우스를 올린 가게를 강조한다 (상세·건물 목록을 볼 때는 숨긴다)
+  // 지도: 검색 결과(문장·이름·칩)를 빨간 점으로 찍고, 마우스를 올린 가게를 강조한다.
+  // 처음 화면의 '이 근처 인증 가게'는 따로 찍지 않는다 — 지도의 파란 점이 이미 그 가게들이다. 상세·건물 목록을 볼 때도 숨긴다
   const mapResults = useMemo(() => {
     if (building || store) return [];
-    const list = askMode ? asked?.result.hits ?? [] : rows;
-    return list.map((r) => ({ storeId: r.storeId, name: r.name, lat: r.lat, lon: r.lon, certified: r.sources.length > 0 }));
-  }, [building, store, rows, askMode, asked]);
+    const list = askMode ? asked?.result.hits ?? [] : nameMode || chipsOn ? rows : [];
+    return list.map((r) => ({ storeId: r.storeId, name: r.name, lat: r.lat, lon: r.lon }));
+  }, [building, store, rows, askMode, asked, nameMode, chipsOn]);
+  // 문장 검색 범위 원과 지도 맞추기 (새 문장마다 한 번)
+  const area = asked && !store && !building ? { ...asked.result.center, radius: asked.result.radius ?? 0 } : null;
+  const fitKey = asked ? `${asked.text}@${asked.at}` : null;
   const hovered = hover !== null && !building && !store ? rows[hover] : undefined;
   const highlight = useMemo(
     () => (askHover && !store ? askHover : hovered ? { lat: hovered.lat, lon: hovered.lon } : null),
@@ -256,11 +260,7 @@ export function App() {
             </>
           ) : askMode ? (
             <>
-              <AskLine text={asking ?? asked!.text} result={asking ? null : asked!.result} />
-              {asked && (
-                <VibeSection q={asked.result.understood.query} result={asked.result} loading={false}
-                  onPick={openStore} onHover={setAskHover} />
-              )}
+              <VibeSection text={asking ?? asked!.text} result={asking ? null : asked!.result} onPick={openStore} onHover={setAskHover} />
             </>
           ) : nameMode ? (
             <>
@@ -299,33 +299,8 @@ export function App() {
         </div>
       </aside>
 
-      <MapView onSelect={onMapSelect} onReady={onReady} selected={selected} results={mapResults} highlight={highlight} />
-    </div>
-  );
-}
-
-/** Claude 가 문장을 어떻게 읽었는지 한 줄. 결과가 이상하면 여기서 원인을 볼 수 있다 (장소를 잘못 읽었나, 검색문이 이상한가) */
-function AskLine({ text, result }: { text: string; result: AskResult | null }) {
-  if (!result) {
-    return (
-      <div className="parsed">
-        <div className="q">“{text}”</div>
-        <div className="muted">Claude가 문장을 읽는 중…</div>
-      </div>
-    );
-  }
-  const u = result.understood;
-  const total = ((result.ms.claude + result.ms.search) / 1000).toFixed(1);
-  return (
-    <div className="parsed">
-      <div className="q">“{text}”</div>
-      <div className="read">
-        <span>
-          {u.place ? (result.placeFound ? `📍${result.place?.name}` : `📍${u.place} (지도에서 못 찾아 지금 지도 중심으로)`) : "장소 없음 (지금 지도 중심)"}
-        </span>
-        <span>검색문: “{u.query}”</span>
-      </div>
-      <div className="muted">Claude {(result.ms.claude / 1000).toFixed(1)}초 + 검색 {(result.ms.search / 1000).toFixed(1)}초 = {total}초</div>
+      <MapView onSelect={onMapSelect} onReady={onReady} selected={selected} results={mapResults} highlight={highlight}
+        area={area && area.radius > 0 ? area : null} fitKey={fitKey} />
     </div>
   );
 }
