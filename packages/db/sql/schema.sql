@@ -31,6 +31,7 @@ CREATE TABLE stores (
     cat_small   text,                       -- 업종 소분류 ('국/탕/찌개류' …). 음식은 43종
     sido        text,
     sgg         text,
+    dong        text,                       -- 법정동·리 ('은행동', '성수동1가', '양근리'). 상가 지번 주소에서. 장소 검색용 (결정 41번)
     road_key    text,                       -- 건물 키 '시도|도로명|본번-부번' (주소 표시에도 쓴다)
     bldg_name   text,
     floor       text,

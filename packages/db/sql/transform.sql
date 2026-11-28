@@ -12,10 +12,11 @@
 
 -- 1-1. 상가 가게: 음식점 전부 + 음식점이 아니어도 인증이 붙은 가게
 --      음식점만 먼저 거르면 상가 업종이 잘못 적힌 인증 식당이 빠진다 (결정 6·12번). 그래서 매칭 결과로 한 번 더 살린다.
+--      dong: 지번 건물 키 '시도|법정동|번지'의 가운데 칸 (상가에 없는 가게는 빈칸)
 INSERT INTO stores (store_id, origin, name, branch, name_norm, cat_large, cat_mid, cat_small,
-                    sido, sgg, road_key, bldg_name, floor, lat, lon, coord_source, is_food)
+                    sido, sgg, dong, road_key, bldg_name, floor, lat, lon, coord_source, is_food)
 SELECT s.store_id, 'sangga', s.name_raw, s.branch_raw, s.name_norm,
-       s.cat_large, s.cat_mid, s.cat_small, s.sido, s.sgg,
+       s.cat_large, s.cat_mid, s.cat_small, s.sido, s.sgg, nullif(split_part(s.jibun_key, '|', 2), ''),
        s.road_key, s.bldg_name, s.floor,
        s.lat::double precision, s.lon::double precision, 'sangga',
        COALESCE(s.cat_large = '음식', false)
@@ -112,6 +113,8 @@ CREATE INDEX stores_cert_idx ON stores (cert_count) WHERE cert_count > 0;  -- �
 CREATE INDEX certs_store_idx ON certs (store_id);                   -- 가게 상세 화면에서 인증 목록 찾기
 CREATE INDEX stores_search_idx ON stores USING gin (search_text gin_trgm_ops);  -- 상호 검색 (LIKE '%성심당%')
 CREATE INDEX stores_bldg_idx ON stores (replace(bldg_name, ' ', '')) WHERE bldg_name IS NOT NULL;  -- 장소 검색 ('대전역' = 건물 이름)
+-- 장소 검색 ('은행동' = 동 이름). '성수동1가'·'성수동2가'는 '성수동'으로 묶어 찾는다 (search.ts 와 같은 식이어야 색인을 쓴다)
+CREATE INDEX stores_dong_idx ON stores (regexp_replace(dong, '[0-9]+가$', '')) WHERE dong IS NOT NULL;
 
 -- 5. 다 옮겼으니 staging 을 지우고, 통계를 갱신한다 (Postgres 가 쿼리 계획을 잘 세우도록)
 DROP SCHEMA staging CASCADE;
