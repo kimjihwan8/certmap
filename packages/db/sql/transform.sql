@@ -72,9 +72,19 @@ FROM staging.tour_detail t JOIN certs c USING (cert_id);
 --      소개글이 없는 가게도 이름·업종·인증·메뉴만으로 한 줄을 만들어 준다 — 의미 검색은 글자가 있어야 찾을 수 있다.
 --      메뉴를 넣는 이유: "물회", "어탕국수"처럼 메뉴로 찾을 때도 걸리게. 한 가게에 같은 소스 인증이 둘이면 이어 붙인다
 --      (빈칸은 concat_ws 가 건너뛴다. 원본 업종(food)은 상가 업종이 없는 가게(origin='cert')에만 쓴다)
+--      인증은 이름 대신 뜻으로 적는다: 이름 그대로 넣었더니 "아이랑", "해장" 같은 말이 '안심식당'·'식품안심업소'의
+--      '안심'에 끌려가 그 인증 가게만 나왔다 (결정 일지 40번). 인증으로 거르는 일은 칩이 한다
 WITH c AS (
   SELECT store_id,
-         string_agg(DISTINCT source, ', ') AS sources,
+         string_agg(DISTINCT CASE source
+           WHEN '모범음식점'   THEN '지자체가 지정한 모범음식점'
+           WHEN '착한가격업소' THEN '가격이 저렴한 착한가격업소'
+           WHEN '백년가게'     THEN '30년 넘게 이어 온 오래된 가게'
+           WHEN '관광공사'     THEN '한국관광공사가 소개한 음식점'
+           WHEN '식품안심업소' THEN '위생 등급을 받은 곳'
+           WHEN '안심식당'     THEN '덜어 먹기와 수저 위생을 지키는 곳'
+           WHEN 'LX공사맛집'   THEN 'LX 직원 추천 맛집'
+           ELSE source END, ', ') AS sources,
          string_agg(DISTINCT food, ', ')   AS foods,
          string_agg(DISTINCT menu, ', ')   AS menus
   FROM certs GROUP BY store_id
