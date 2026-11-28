@@ -1,18 +1,17 @@
 /**
- * 화면 전체: 왼쪽 사이드바(검색창 + 조건 칩 + 목록/상세) + 오른쪽 지도. 네이버 지도식 배치. 결정 일지 29·30·32번.
+ * 화면 전체: 왼쪽 사이드바(검색창 + 조건 칩 + 목록/상세) + 오른쪽 지도. 네이버 지도식 배치. 결정 일지 29·30·32·38번.
  *
  * 사이드바에 보이는 것 (위에 있을수록 우선):
  *   1. 가게 상세    가게를 골랐을 때. '← 목록'으로 돌아간다
  *   2. 건물 목록    묶음 점(같은 건물 여러 곳)을 누르거나, 상세에서 '같은 건물의 다른 인증 가게'를 눌렀을 때
- *   3. 이름 검색    검색창에 글자를 치는 동안 (칩이 없을 때). 장소(📍)가 맨 위
- *   4. 근처 목록    그 밖의 모든 경우. 칩이 있으면 조건을 많이 만족한 순, 없으면 실린 목록이 많은 순
- *                   처음 화면부터 이 목록이 떠서 사이드바가 비어 있지 않다
- *   엔터를 치면 검색어를 해석해(자연어 → 칩, 결정 31번) 칩을 켜고 장소로 옮긴다
+ *   3. 문장 검색    엔터를 쳤을 때. Claude 가 문장을 { 장소, 검색문 } 으로 읽고, 그 근처에서 의미 검색 (v0, 결정 38번)
+ *   4. 이름 검색    검색창에 글자를 치는 동안 (칩이 없을 때). 장소(📍)가 맨 위
+ *   5. 근처 목록    그 밖의 모든 경우. 칩이 있으면 조건을 많이 만족한 순, 없으면 실린 목록이 많은 순
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Map as MapLibre } from "maplibre-gl";
 import {
-  type BuildingStore, type CertFilter, fetchBuilding, fetchStore, parseQuery, type ParseResult, type PlaceHit, type StoreDetail,
+  type AskResult, askQuery, type BuildingStore, type CertFilter, fetchBuilding, fetchStore, type PlaceHit, type StoreDetail,
 } from "./api";
 import { FilterChips } from "./FilterChips";
 import { CERT_CHIPS, formatDistance } from "./labels";
@@ -21,7 +20,7 @@ import { type ListItem, StoreList } from "./StoreList";
 import { StorePanel } from "./StorePanel";
 import { useFind } from "./useFind";
 import { useStoreSearch } from "./useStoreSearch";
-import { useVibe, VibeSection } from "./VibeSection";
+import { VibeSection } from "./VibeSection";
 
 const START_CENTER = { lat: 36.3324, lon: 127.4342 };   // 대전역 (MapView 의 START 와 같다)
 
@@ -36,10 +35,10 @@ export function App() {
   const [error, setError] = useState<string | null>(null);
   const [center, setCenter] = useState(START_CENTER);   // 근처 목록 기준점 = 지도를 옮긴 뒤의 중심
   const [placeName, setPlaceName] = useState<string | null>(null);   // 장소를 골랐으면 그 이름 ('대전역 근처')
-  const [parsed, setParsed] = useState<{ text: string; result: ParseResult } | null>(null);   // 마지막 자연어 해석
   const [navigated, setNavigated] = useState(false);   // 방향키로 목록을 골랐는지. 그때만 엔터 = 가게 열기
-  const [vibe, setVibe] = useState("");                 // 의미 검색어 (엔터로 해석한 문장에서 칩으로 못 읽은 말, 결정 37번)
-  const [vibeHover, setVibeHover] = useState<{ lat: number; lon: number } | null>(null);
+  const [asked, setAsked] = useState<{ text: string; result: AskResult } | null>(null);   // 마지막 문장 검색
+  const [asking, setAsking] = useState<string | null>(null);   // 문장 검색 중인 문장 (Claude 응답에 2~3초 걸린다)
+  const [askHover, setAskHover] = useState<{ lat: number; lon: number } | null>(null);
   const map = useRef<MapLibre | null>(null);
 
   // 상세·건물 목록을 보는 동안에는 지도가 그 가게로 날아가도 목록을 다시 찾지 않는다
@@ -64,10 +63,10 @@ export function App() {
   }, []);
 
   const chipsOn = certs.length > 0 || cats.length > 0;
-  const nameMode = query.trim() !== "" && !chipsOn;
+  const askMode = asked !== null || asking !== null;
+  const nameMode = query.trim() !== "" && !chipsOn && !askMode;
   const { hits, places, loading: nameLoading } = useStoreSearch(nameMode ? query : "", getCenter);
   const find = useFind({ enabled: !nameMode, certs, cats, q: chipsOn ? query.trim() : "", center });
-  const vibeSearch = useVibe(nameMode ? "" : vibe, center, certs, cats);
 
   // 실패해도 화면이 멈추지 않게, 불러오기는 전부 이 함수를 거친다
   async function load<T>(work: () => Promise<T>): Promise<T | undefined> {
@@ -99,26 +98,29 @@ export function App() {
     if (n > 1) openBuilding(id);
     else openStore(id);
   }
-  // 기준점은 고르는 즉시 바꾼다. 지도가 날아가 도착(moveend)할 때까지 기다리면 그동안 옛 자리의 결과가
-  // '서울역 근처'라는 머리말 아래 보인다 (실제로 겪은 문제)
-  function pickPlace(p: PlaceHit) {
-    setQuery("");
+  // 장소로 지도를 옮긴다. 기준점은 고르는 즉시 바꾼다 — 지도가 날아가 도착(moveend)할 때까지 기다리면
+  // 그동안 옛 자리의 결과가 '서울역 근처'라는 머리말 아래 보인다 (실제로 겪은 문제)
+  function moveTo(p: PlaceHit) {
     setPlaceName(p.name);
     setCenter({ lat: p.lat, lon: p.lon });
     map.current?.flyTo({ center: [p.lon, p.lat], zoom: 15 });
   }
+  function pickPlace(p: PlaceHit) {
+    setQuery("");
+    moveTo(p);
+  }
 
-  // 엔터: 검색어를 칩으로 바꿔 채운다. 가게는 언제나 DB 에서 나온다 (결정 9번)
-  async function runParse(text: string) {
-    const r = await load(() => parseQuery(text));
+  // 엔터: Claude 가 문장을 읽고 그 근처에서 의미 검색 (v0). 가게는 언제나 DB 에서 나온다 (결정 9번)
+  async function runAsk(text: string) {
+    setAsking(text);
+    setAsked(null);
+    setStore(null);
+    setBuilding(null);
+    const r = await load(() => askQuery(text, getCenter().lat, getCenter().lon));
+    setAsking(null);
     if (!r) return;
-    setParsed({ text, result: r });
-    setVibe(r.vibe);
-    if (r.used.length === 0 && !r.vibe) return;   // 읽은 게 없으면 검색어를 그대로 둔다 (가게 이름일 수 있다)
-    setCerts(r.certs);
-    setCats(r.cats);
-    setQuery("");                          // 검색어는 칩·장소로 옮겨졌다. 남겨 두면 이름 거르기로 또 쓰인다
-    if (r.place) pickPlace(r.place);
+    setAsked({ text, result: r });
+    if (r.place) moveTo(r.place);
   }
 
   function onQueryChange(q: string) {
@@ -127,24 +129,21 @@ export function App() {
     setBuilding(null);     // 검색을 시작하면 건물 목록 대신 검색 결과를 보여준다
     setStore(null);
     setActive(0);
-    if (q) {
-      setParsed(null);        // 새로 치기 시작하면 지난 해석과 의미 검색을 지운다
-      setVibe("");
-    }
+    setAsked(null);        // 새로 치기 시작하면 지난 문장 검색 결과를 지운다
   }
   function clearAll() {
     setQuery("");
     setCerts([]);
     setCats([]);
-    setParsed(null);
     setPlaceName(null);
-    setVibe("");
+    setAsked(null);
   }
   // 칩을 바꾸면 결과 목록으로 돌아간다
   useEffect(() => {
     setStore(null);
     setBuilding(null);
     setActive(0);
+    setAsked(null);
   }, [certs, cats]);
 
   // 칩이 가리키는 인증 원본 (목록 배지를 진하게 칠할 것). 칩이 없으면 null
@@ -170,7 +169,7 @@ export function App() {
 
   function onKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
     if (e.key === "Enter" && !(navigated && items.length)) {
-      if (query.trim()) runParse(query.trim());
+      if (query.trim()) runAsk(query.trim());
       e.preventDefault();
       return;
     }
@@ -187,16 +186,16 @@ export function App() {
     e.preventDefault();
   }
 
-  // 지도: 목록의 가게를 찍고, 마우스를 올린 가게를 강조한다 (상세·건물 목록을 볼 때는 숨긴다)
+  // 지도: 지금 보이는 목록의 가게를 찍고, 마우스를 올린 가게를 강조한다 (상세·건물 목록을 볼 때는 숨긴다)
   const mapResults = useMemo(() => {
     if (building || store) return [];
-    const list = [...rows, ...(vibeSearch.result?.hits ?? [])];
+    const list = askMode ? asked?.result.hits ?? [] : rows;
     return list.map((r) => ({ storeId: r.storeId, name: r.name, lat: r.lat, lon: r.lon, certified: r.sources.length > 0 }));
-  }, [building, store, rows, vibeSearch.result]);
+  }, [building, store, rows, askMode, asked]);
   const hovered = hover !== null && !building && !store ? rows[hover] : undefined;
   const highlight = useMemo(
-    () => (vibeHover && !store ? vibeHover : hovered ? { lat: hovered.lat, lon: hovered.lon } : null),
-    [hovered, vibeHover, store],
+    () => (askHover && !store ? askHover : hovered ? { lat: hovered.lat, lon: hovered.lon } : null),
+    [hovered, askHover, store],
   );
   // 같은 가게를 다시 그려도 지도가 또 날아가지 않도록, 가게가 바뀔 때만 새 객체를 만든다
   const selected = useMemo(
@@ -230,7 +229,7 @@ export function App() {
             <input
               type="text"
               value={query}
-              placeholder="가게 이름, 장소, '대전역 근처 싼 노포'"
+              placeholder="가게 이름, 또는 문장으로 찾고 엔터"
               aria-label="검색"
               onChange={(e) => onQueryChange(e.target.value)}
               onKeyDown={onKeyDown}
@@ -244,7 +243,6 @@ export function App() {
 
         <div className="sidebar-body">
           {error && <p className="error" role="alert">{error}</p>}
-          {parsed && !store && !building && <ParsedLine text={parsed.text} r={parsed.result} onClose={() => setParsed(null)} />}
 
           {store ? (
             <StorePanel store={store} onBack={() => setStore(null)} onBuilding={() => openBuilding(store.storeId)} />
@@ -255,6 +253,14 @@ export function App() {
                 <div><div className="title">같은 건물의 인증 가게 {building.length}곳</div></div>
               </div>
               <StoreList items={items} active={navigated ? active : -1} hitSources={hitSources} onPick={(it) => openStore(it.storeId)} onHover={setHover} />
+            </>
+          ) : askMode ? (
+            <>
+              <AskLine text={asking ?? asked!.text} result={asking ? null : asked!.result} />
+              {asked && (
+                <VibeSection q={asked.result.understood.query} result={asked.result} loading={false}
+                  onPick={openStore} onHover={setAskHover} />
+              )}
             </>
           ) : nameMode ? (
             <>
@@ -281,10 +287,6 @@ export function App() {
             </>
           ) : (
             <>
-              {vibe && (
-                <VibeSection q={vibe} result={vibeSearch.result} loading={vibeSearch.loading}
-                  onPick={openStore} onHover={setVibeHover} />
-              )}
               <div className="list-head">
                 <div>
                   <div className="title">{head.title}</div>
@@ -302,26 +304,28 @@ export function App() {
   );
 }
 
-/** 자연어 해석 결과 한 줄: 무엇을 무엇으로 읽었는지, 무엇을 반영하지 못했는지 (결정 24·31번: 못 한 건 숨기지 않는다) */
-function ParsedLine({ text, r, onClose }: { text: string; r: ParseResult; onClose: () => void }) {
-  const label = (as: string) =>
-    as === "place" ? `📍${r.place?.name}`
-      : as === "popular" ? "실린 목록 많은 순"
-      : CERT_CHIPS.find((c) => c.key === as)?.label ?? as;
+/** Claude 가 문장을 어떻게 읽었는지 한 줄. 결과가 이상하면 여기서 원인을 볼 수 있다 (장소를 잘못 읽었나, 검색문이 이상한가) */
+function AskLine({ text, result }: { text: string; result: AskResult | null }) {
+  if (!result) {
+    return (
+      <div className="parsed">
+        <div className="q">“{text}”</div>
+        <div className="muted">Claude가 문장을 읽는 중…</div>
+      </div>
+    );
+  }
+  const u = result.understood;
+  const total = ((result.ms.claude + result.ms.search) / 1000).toFixed(1);
   return (
     <div className="parsed">
-      <button className="x" aria-label="닫기" onClick={onClose}>×</button>
       <div className="q">“{text}”</div>
-      {r.used.length === 0 && !r.vibe ? (
-        <div>조건으로 읽을 말이 없어요. 가게 이름이면 목록에서 골라 주세요.</div>
-      ) : (
-        <div className="read">
-          {r.used.map((u) => (
-            <span key={u.word}><span className="muted">{u.word}</span> → {label(u.as)}</span>
-          ))}
-          {r.vibe && <span><span className="muted">{r.vibe}</span> → 소개글에서 찾기</span>}
-        </div>
-      )}
+      <div className="read">
+        <span>
+          {u.place ? (result.placeFound ? `📍${result.place?.name}` : `📍${u.place} (지도에서 못 찾아 지금 지도 중심으로)`) : "장소 없음 (지금 지도 중심)"}
+        </span>
+        <span>검색문: “{u.query}”</span>
+      </div>
+      <div className="muted">Claude {(result.ms.claude / 1000).toFixed(1)}초 + 검색 {(result.ms.search / 1000).toFixed(1)}초 = {total}초</div>
     </div>
   );
 }

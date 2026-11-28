@@ -59,22 +59,12 @@ export async function fetchBuilding(id: string) {
 
 export type BuildingStore = Awaited<ReturnType<typeof fetchBuilding>>[number];
 
-/** 자연어 → 칩 (규칙 v0). "대전역 근처 싼 노포" → 장소 + 칩 */
-export async function parseQuery(q: string) {
-  const res = await client.api.parse.$get({ query: { q } });
-  if (!res.ok) throw new Error("검색어를 해석하지 못했어요");
+
+/** 자연어 검색 v0: Claude 가 문장을 { 장소, 검색문 } 으로 읽고, 그 근처에서 의미 검색 (결정 38번) */
+export async function askQuery(q: string, lat: number, lon: number) {
+  const res = await client.api.ask.$get({ query: { q, lat: String(lat), lon: String(lon) } });
+  if (!res.ok) throw new Error("검색하지 못했어요 (Claude 연결을 확인해 주세요)");
   return res.json();
 }
 
-export type ParseResult = Awaited<ReturnType<typeof parseQuery>>;
-
-/** 의미 검색: 관광공사 소개글에서 "분위기 좋은" 같은 말과 가까운 가게 + 근거 문장 */
-export async function searchVibe(p: { q: string; lat: number; lon: number; certs: CertFilter[]; cats: string[] }) {
-  const res = await client.api.vibe.$get({
-    query: { q: p.q, lat: String(p.lat), lon: String(p.lon), certs: p.certs.join(","), cats: p.cats.join(",") },
-  });
-  if (!res.ok) throw new Error("소개글 검색을 하지 못했어요");
-  return res.json();
-}
-
-export type VibeResult = Awaited<ReturnType<typeof searchVibe>>;
+export type AskResult = Awaited<ReturnType<typeof askQuery>>;
