@@ -80,6 +80,10 @@ button { font: inherit; color: inherit; }
 .ask-head .title { font-size: 15px; }
 .ask-head .read { margin-top: 6px; padding: 4px 8px; border-radius: 6px; background: var(--hover); color: var(--muted); font-size: 11.5px; }
 .empty { padding: 14px 16px; margin: 0; font-size: 13px; }
+.more {
+  display: block; width: 100%; padding: 10px 16px; border: 0; border-bottom: 1px solid var(--line);
+  background: var(--hover); color: var(--accent); font-size: 13px; text-align: left; cursor: pointer;
+}
 .back {
   flex: none; height: 30px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px;
   background: transparent; font-size: 13px; cursor: pointer;
