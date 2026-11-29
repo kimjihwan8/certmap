@@ -8,6 +8,8 @@
  *   2. 장소 → 좌표 (상가 건물 이름이 같은 곳. 못 찾으면 지금 지도 중심)
  *   3. 그 근처에서 검색문과 뜻이 가까운 가게 (bge-m3 의미 검색 + 근거 문장, vibe.ts)
  *      검색문이 비면("대전역"만 친 경우) 의미 검색을 하지 않고, 그 근처 인증 가게를 전부 가까운 순으로 (결정 41번)
+ *   +  이름 검색: 친 글자가 이름에 들어간 가게 (규칙, 인증 없는 가게까지 86만 곳). Claude 와 동시에 돌린다 (결정 43번)
+ *      Claude 는 '장충동왕족발'을 장소 '장충동' + '왕족발'로 자른다. 가게 이름은 AI 에 맡기지 않고 글자로 찾는다
  * 써보면서 문제가 보이면 그때 고친다.
  *
  * Claude 는 가게를 찾지 않는다 — 문장을 바꾸기만 하고, 가게는 언제나 DB 에서 나온다 (결정 9번).
@@ -16,7 +18,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { pool } from "./db.js";
-import { type PlaceHit, searchPlaces } from "./search.js";
+import { type PlaceHit, type SearchHit, searchPlaces, searchStores } from "./search.js";
 import { searchVibe, type VibeHit } from "./vibe.js";
 
 // Haiku: 문장 하나를 두 칸으로 나누는 가벼운 일이라 가장 빠르고 싼 모델로 충분하다 (사용자 선택, Opus 의 1/40 가격).
@@ -63,6 +65,7 @@ export interface AskResult {
   understood: Understood;
   place: PlaceHit | null;           // 장소를 지도에서 찾았으면 그 위치
   placeFound: boolean;              // 장소를 말했는데 못 찾았으면 false (지도 중심 기준으로 찾았다는 뜻)
+  nameHits: SearchHit[];            // 이름에 친 글자가 들어간 가게 (지도 중심에서 가까운 순). 문장이면 보통 비어 있다
   mode: "near" | "vibe";
   center: { lat: number; lon: number };   // 실제로 찾은 기준점 (장소 또는 지도 중심). 화면이 범위 원을 그린다            // near = 장소만 쳐서 근처 전부, vibe = 검색문으로 의미 검색
   radius: number | null;
@@ -73,6 +76,7 @@ export interface AskResult {
 export async function ask(text: string, lat: number, lon: number): Promise<AskResult> {
   const t0 = Date.now();
   client ??= new Anthropic();
+  const byName = searchStores(text, lat, lon).catch((): SearchHit[] => []);   // 기다리지 않고 먼저 시작 (Claude 응답 1~2초 동안 끝난다)
   const response = await client.messages.parse({
     model: MODEL,
     max_tokens: 2000,
@@ -93,11 +97,16 @@ export async function ask(text: string, lat: number, lon: number): Promise<AskRe
   const place = places.sort((a, b) => far(a) - far(b))[0] ?? null;
   const center = place ? { lat: place.lat, lon: place.lon } : { lat, lon };
   const near = understood.query.trim() === "";
-  const { radius, hits } = near
-    ? { radius: NEAR_RADIUS, hits: await nearStores(center.lat, center.lon) }
+  const nameHits = await byName;
+  const named = new Set(nameHits.map((h) => h.storeId));
+  // 근처 전부는 장소를 실제로 찾았을 때만. '성심당'처럼 장소로 읽었지만 없는 이름이면, 지도 중심 근처 수백 곳은 엉뚱하다
+  // (그런 이름은 보통 가게 이름이라 이름 검색 쪽에 나온다)
+  const { radius, hits: found } = near
+    ? place ? { radius: NEAR_RADIUS, hits: await nearStores(center.lat, center.lon) } : { radius: null, hits: [] }
     : await searchVibe({ q: understood.query, ...center, certs: [], cats: [] });
+  const hits = found.filter((h) => !named.has(h.storeId));   // 이름 검색에 이미 나온 가게는 한 번만
   return {
-    understood, place, placeFound: !understood.place || place !== null, mode: near ? "near" : "vibe", center, radius, hits,
+    understood, place, placeFound: !understood.place || place !== null, nameHits, mode: near ? "near" : "vibe", center, radius, hits,
     ms: { claude: claudeMs, search: Date.now() - t1 },
   };
 }

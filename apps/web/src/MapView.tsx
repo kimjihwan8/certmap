@@ -32,7 +32,9 @@ export interface MapResult {
 }
 
 // 결과가 있을 때 흐리게 할 바탕 층과, 원래 투명도
-const BASE_LAYERS = [["clusters", "circle-opacity", 0.85], ["stores", "circle-opacity", 1], ["cluster-count", "text-opacity", 1],
+// (테두리도 같이: 원만 투명하게 하면 흰 테두리 고리가 남는다)
+const BASE_LAYERS = [["clusters", "circle-opacity", 0.85], ["clusters", "circle-stroke-opacity", 1], ["stores", "circle-opacity", 1],
+  ["stores", "circle-stroke-opacity", 1], ["cluster-count", "text-opacity", 1],
   ["store-count", "text-opacity", 1], ["store-names", "text-opacity", 1]] as const;
 const RED = "#e5484d";
 
@@ -79,7 +81,7 @@ export function MapView({ onSelect, onReady, selected, results, highlight, area,
     const focus = latest.current.results.length > 0;
     for (const [id, prop, full] of BASE_LAYERS) {
       // 묶음(큰 파란 원)은 결과 묶음(빨간 원)과 헷갈려서 아예 숨기고, 가게 점만 흐리게 남긴다
-      const dimmed = id === "stores" ? full * 0.3 : 0;
+      const dimmed = id === "stores" && prop === "circle-opacity" ? full * 0.3 : 0;
       if (map?.getLayer(id)) map.setPaintProperty(id, prop, focus ? dimmed : full);
     }
     const a = latest.current.area;
@@ -242,7 +244,10 @@ export function MapView({ onSelect, onReady, selected, results, highlight, area,
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !fitKey) return;
-    const pts: [number, number][] = results.map((r) => [r.lon, r.lat]);
+    // 첫 결과(가장 가깝거나 가장 비슷한 곳)에서 30km 안만 맞춘다. 이름 검색은 제주의 '성심당'까지 나와서, 다 맞추면 전국이 보인다
+    const first = results[0];
+    const near = (r: MapResult) => Math.hypot(r.lat - first.lat, (r.lon - first.lon) * 0.8) < 0.27;   // 위도 0.27도 ≈ 30km
+    const pts: [number, number][] = first ? results.filter(near).map((r) => [r.lon, r.lat]) : [];
     if (pts.length === 0 && area) pts.push(...circle(area.lat, area.lon, area.radius).coordinates[0] as [number, number][]);
     if (pts.length === 0) return;
     const lons = pts.map((p) => p[0]), lats = pts.map((p) => p[1]);

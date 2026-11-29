@@ -190,7 +190,7 @@ export function App() {
   // 처음 화면의 '이 근처 인증 가게'는 따로 찍지 않는다 — 지도의 파란 점이 이미 그 가게들이다. 상세·건물 목록을 볼 때도 숨긴다
   const mapResults = useMemo(() => {
     if (building || store) return [];
-    const list = askMode ? asked?.result.hits ?? [] : nameMode || chipsOn ? rows : [];
+    const list = askMode ? [...(asked?.result.nameHits ?? []), ...(asked?.result.hits ?? [])] : nameMode || chipsOn ? rows : [];
     return list.map((r) => ({ storeId: r.storeId, name: r.name, lat: r.lat, lon: r.lon }));
   }, [building, store, rows, askMode, asked, nameMode, chipsOn]);
   // 문장 검색 범위 원과 지도 맞추기 (새 문장마다 한 번)
@@ -260,7 +260,7 @@ export function App() {
             </>
           ) : askMode ? (
             <>
-              <VibeSection text={asking ?? asked!.text} result={asking ? null : asked!.result} onPick={openStore} onHover={setAskHover} />
+              <VibeSection key={asked?.at ?? 0} text={asking ?? asked!.text} result={asking ? null : asked!.result} onPick={openStore} onHover={setAskHover} />
             </>
           ) : nameMode ? (
             <>

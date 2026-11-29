@@ -4,8 +4,10 @@
  *   틀린 결과도 섞인다. 그래서 위쪽 가게는 걸린 문장을 보여주고, 맞는지는 사용자가 판단하게 한다.
  * - near: 장소만 쳤을 때. 그 근처 인증 가게 전부, 가까운 순.
  * 목록 모양은 다른 목록(StoreList)과 같다 — 인증 배지가 같은 자리에 보여야 비교하기 쉽다.
+ * 맨 위: 이름에 친 글자가 들어간 가게 (규칙, 인증 없는 가게까지). Claude 가 가게 이름을 장소로 잘라도 찾을 수 있게 (결정 43번)
  * 머리말 아래 작은 줄: Claude 가 문장을 어떻게 읽었는지. 결과가 이상하면 원인을 볼 수 있다 (장소를 잘못 읽었나, 검색문이 이상한가)
  */
+import { useState } from "react";
 import type { AskResult } from "./api";
 import { formatDistance } from "./labels";
 import { type ListItem, StoreList } from "./StoreList";
@@ -16,6 +18,7 @@ export function VibeSection({ text, result, onPick, onHover }: {
   onPick: (storeId: string) => void;
   onHover: (point: { lat: number; lon: number } | null) => void;
 }) {
+  const [allNames, setAllNames] = useState(false);
   if (!result) {
     return (
       <div className="list-head ask-head">
@@ -36,8 +39,31 @@ export function VibeSection({ text, result, onPick, onHover }: {
     storeId: h.storeId, name: h.name, branch: h.branch, category: h.category, place: h.sgg,
     distance: h.distance, sources: h.sources, evidence: h.evidence || undefined,
   }));
+  const named: ListItem[] = result.nameHits.map((h) => ({
+    storeId: h.storeId, name: h.name, branch: h.branch, category: h.category, place: h.sgg,
+    distance: h.distance, sources: h.sources,
+  }));
+  // 아래(문장·근처) 결과가 있으면 이름 결과는 3곳만 먼저 (대전역을 치면 이름에 '대전역'이 든 가게 15곳이 근처 목록을 밀어낸다)
+  const both = named.length > 0 && result.hits.length > 0;
+  const shown = both && !allNames ? named.slice(0, 3) : named;
   return (
     <>
+      {named.length > 0 && (
+        <>
+          <div className="list-head">
+            <div>
+              <div className="title">이름에 “{text}”이(가) 들어간 가게 {named.length}곳</div>
+              <div className="sub">지도 중심에서 가까운 순 · 인증 없는 가게도 나와요</div>
+            </div>
+          </div>
+          <StoreList items={shown} active={-1} hitSources={null} onPick={(it) => onPick(it.storeId)}
+            onHover={(i) => onHover(i === null ? null : { lat: result.nameHits[i].lat, lon: result.nameHits[i].lon })} />
+          {shown.length < named.length && (
+            <button className="more" onClick={() => setAllNames(true)}>이름 검색 결과 {named.length}곳 모두 보기</button>
+          )}
+        </>
+      )}
+      {!(result.hits.length === 0 && named.length > 0) && <>
       <div className="list-head ask-head">
         <div>
           <div className="title">{title}</div>
@@ -48,9 +74,10 @@ export function VibeSection({ text, result, onPick, onHover }: {
           </div>
         </div>
       </div>
-      {result.hits.length === 0 && <p className="muted empty">비슷한 가게를 찾지 못했어요. 다른 말로 찾아보세요</p>}
+      {result.hits.length === 0 && <p className="muted empty">{result.mode === "near" ? "그런 장소를 찾지 못했어요" : "비슷한 가게를 찾지 못했어요. 다른 말로 찾아보세요"}</p>}
       <StoreList items={items} active={-1} hitSources={null} onPick={(it) => onPick(it.storeId)}
         onHover={(i) => onHover(i === null ? null : { lat: result.hits[i].lat, lon: result.hits[i].lon })} />
+      </>}
     </>
   );
 }
