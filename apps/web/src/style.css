@@ -114,11 +114,15 @@ button { font: inherit; color: inherit; }
   color: var(--c); background: color-mix(in srgb, var(--c) 13%, transparent);
 }
 .badge.dim { opacity: 0.35; }
-/* 문장 검색 근거: 가게 글에서 검색문과 가장 가까운 문장 */
-.store-list .evidence {
-  margin: 8px 0 0; padding: 6px 10px; border-radius: 8px; background: var(--note-bg);
-  color: var(--text); font-size: 13px; line-height: 1.5;
+/* 문장 검색 이유: 가게 글의 어느 조각이 걸렸나 (종류 · 조각 · 글자/뜻) */
+.store-list .why {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin: 8px 0 0; padding: 6px 10px;
+  border-radius: 8px; background: var(--note-bg); font-size: 13px; line-height: 1.5;
 }
+.store-list .why-kind { flex: none; font-weight: 700; color: var(--warn); }
+.store-list .why-text { flex: 1 1 auto; min-width: 0; color: var(--text); }
+.store-list .why-how { flex: none; margin-left: auto; color: var(--muted); font-size: 11.5px; }
+.store-list mark { background: none; color: var(--accent); }
 .badge.none { color: var(--muted); background: transparent; border: 1px solid var(--line); font-weight: 400; }
 
 /* 가게 상세 */

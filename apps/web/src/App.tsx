@@ -164,6 +164,7 @@ export function App() {
     storeId: r.storeId, name: r.name, branch: r.branch, category: r.category,
     place: r.floor ? `${r.floor}층` : r.sgg, distance: r.distance, sources: r.sources,
     categoryHit: r.matched.includes("category"),
+    mark: nameMode ? query.replace(/\s+/g, "") : undefined,   // 이름 검색: 친 글자를 굵게
     score: !building && !nameMode && conditions > 1 ? { got: r.matched.length, of: conditions } : undefined,
   }));
 

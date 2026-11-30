@@ -1,7 +1,8 @@
 /**
  * 문장 검색 결과: 머리말 하나 + 가게 목록. 결정 일지 37·38·41번.
  * - vibe: Claude 가 다듬은 검색문으로 인증 가게 글(업종·인증·메뉴·소개글)을 의미 검색한 결과. 기준 점수를 넘는 곳 전부.
- *   틀린 결과도 섞인다. 그래서 위쪽 가게는 걸린 문장을 보여주고, 맞는지는 사용자가 판단하게 한다.
+ *   틀린 결과도 섞인다. 그래서 가게마다 글의 어느 조각이 걸렸는지(이유)를 보여주고, 맞는지는 사용자가 판단하게 한다 (결정 45번).
+ * 이름 검색 결과는 친 글자를 굵게, 거리는 '대전역에서 1.2km'처럼 기준 장소를 붙인다.
  * - near: 장소만 쳤을 때. 그 근처 인증 가게 전부, 가까운 순.
  * 목록 모양은 다른 목록(StoreList)과 같다 — 인증 배지가 같은 자리에 보여야 비교하기 쉽다.
  * 맨 위: 이름에 친 글자가 들어간 가게 (규칙, 인증 없는 가게까지). Claude 가 가게 이름을 장소로 잘라도 찾을 수 있게 (결정 43번)
@@ -35,13 +36,15 @@ export function VibeSection({ text, result, onPick, onHover }: {
   const n = result.hits.length.toLocaleString();
   const title = result.mode === "near" ? `${place} 근처 인증 가게 ${n}곳` : `${place} 근처 “${u.query}” ${n}곳`;
   const sub = result.mode === "near" ? `${where} · 가까운 순` : `${where} · 비슷한 순 · 틀린 곳도 섞여 있어요`;
+  // 거리 기준: 장소를 찾았으면 그 장소, 아니면 지도 중심
+  const from = result.place ? result.place.name : "지도 중심";
   const items: ListItem[] = result.hits.map((h) => ({
     storeId: h.storeId, name: h.name, branch: h.branch, category: h.category, place: h.sgg,
-    distance: h.distance, sources: h.sources, evidence: h.evidence || undefined,
+    distance: h.distance, sources: h.sources, why: h.why, from: from,
   }));
   const named: ListItem[] = result.nameHits.map((h) => ({
     storeId: h.storeId, name: h.name, branch: h.branch, category: h.category, place: h.sgg,
-    distance: h.distance, sources: h.sources,
+    distance: h.distance, sources: h.sources, mark: text.replace(/\s+/g, ""), from: "지도 중심",
   }));
   // 아래(문장·근처) 결과가 있으면 이름 결과는 3곳만 먼저 (대전역을 치면 이름에 '대전역'이 든 가게 15곳이 근처 목록을 밀어낸다)
   const both = named.length > 0 && result.hits.length > 0;
