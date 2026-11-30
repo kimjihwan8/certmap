@@ -34,5 +34,70 @@
     "rssServeMb": 1401,
     "rssBatchMb": 1184,
     "measuredAt": "2026-11-26"
+  },
+  "bge-m3@fp32": {
+    "model": "Xenova/bge-m3",
+    "dtype": "fp32",
+    "dim": 1024,
+    "fileMb": 2268,
+    "loadMs": 2967,
+    "docsPerSec": 3.7,
+    "queryMsMedian": 25,
+    "rssStartMb": 300,
+    "rssServeMb": 1583,
+    "rssBatchMb": 3282,
+    "vsFp32": null,
+    "measuredAt": "2026-11-30"
+  },
+  "bge-m3@fp16": {
+    "model": "Xenova/bge-m3",
+    "dtype": "fp16",
+    "dim": 1024,
+    "fileMb": 1134,
+    "loadMs": 2602,
+    "docsPerSec": 1.2,
+    "queryMsMedian": 63.2,
+    "rssStartMb": 221,
+    "rssServeMb": 2037,
+    "rssBatchMb": 2932,
+    "vsFp32": {
+      "docCosine": 1,
+      "top5Overlap": 1
+    },
+    "measuredAt": "2026-11-30"
+  },
+  "bge-m3@q8": {
+    "model": "Xenova/bge-m3",
+    "dtype": "q8",
+    "dim": 1024,
+    "fileMb": 570,
+    "loadMs": 1021,
+    "docsPerSec": 4.5,
+    "queryMsMedian": 9.3,
+    "rssStartMb": 315,
+    "rssServeMb": 1856,
+    "rssBatchMb": 2938,
+    "vsFp32": {
+      "docCosine": 0.9873,
+      "top5Overlap": 0.82
+    },
+    "measuredAt": "2026-11-30"
+  },
+  "bge-m3@q4": {
+    "model": "Xenova/bge-m3",
+    "dtype": "q4",
+    "dim": 1024,
+    "fileMb": 1248,
+    "loadMs": 103861,
+    "docsPerSec": 0.2,
+    "queryMsMedian": 15.8,
+    "rssStartMb": 221,
+    "rssServeMb": 3173,
+    "rssBatchMb": 3270,
+    "vsFp32": {
+      "docCosine": 0.9465,
+      "top5Overlap": 0.67
+    },
+    "measuredAt": "2026-11-30"
   }
 }

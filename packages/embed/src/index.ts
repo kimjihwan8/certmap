@@ -35,30 +35,38 @@ export const DEFAULT_MODEL: ModelKey = "bge-m3";
 export const EMBED_MODEL = MODELS[DEFAULT_MODEL].id;
 export const EMBED_DIM = MODELS[DEFAULT_MODEL].dim;
 
-const loaded = new Map<ModelKey, Promise<FeatureExtractionPipeline>>();
+/**
+ * 모델 숫자의 정밀도(양자화). 서비스는 q8(int8): bge-m3 파일이 fp32 2,268MB → 570MB 로 1/4 이다.
+ * 다른 값은 양자화 비교 실험(quant_bench)에서만 쓴다 (결정 일지 44번)
+ */
+export type Dtype = "fp32" | "fp16" | "q8" | "q4";
+export const SERVICE_DTYPE: Dtype = "q8";
 
-/** 모델은 처음 쓸 때 한 번만 불러온다 (불러오기에 몇 초 걸린다). int8 양자화 판을 쓴다 */
-function model(key: ModelKey): Promise<FeatureExtractionPipeline> {
-  if (!loaded.has(key)) {
-    loaded.set(key, pipeline("feature-extraction", MODELS[key].id, { dtype: "q8" }) as Promise<FeatureExtractionPipeline>);
+const loaded = new Map<string, Promise<FeatureExtractionPipeline>>();
+
+/** 모델은 처음 쓸 때 한 번만 불러온다 (불러오기에 몇 초 걸린다) */
+function model(key: ModelKey, dtype: Dtype): Promise<FeatureExtractionPipeline> {
+  const k = `${key}@${dtype}`;
+  if (!loaded.has(k)) {
+    loaded.set(k, pipeline("feature-extraction", MODELS[key].id, { dtype }) as Promise<FeatureExtractionPipeline>);
   }
-  return loaded.get(key)!;
+  return loaded.get(k)!;
 }
 
 /** 여러 문장을 한 번에. normalize = 길이 1로 맞춤 (그래야 코사인 거리로 비교할 수 있다) */
-async function embed(key: ModelKey, texts: string[]): Promise<number[][]> {
-  const out = await (await model(key))(texts, { pooling: MODELS[key].pooling, normalize: true });
+async function embed(key: ModelKey, texts: string[], dtype: Dtype): Promise<number[][]> {
+  const out = await (await model(key, dtype))(texts, { pooling: MODELS[key].pooling, normalize: true });
   return out.tolist() as number[][];
 }
 
 /** 가게 소개글 같은 '찾아질 문서' */
-export function embedPassages(texts: string[], key: ModelKey = DEFAULT_MODEL): Promise<number[][]> {
-  return embed(key, texts.map((t) => MODELS[key].prefix.passage + t));
+export function embedPassages(texts: string[], key: ModelKey = DEFAULT_MODEL, dtype: Dtype = SERVICE_DTYPE): Promise<number[][]> {
+  return embed(key, texts.map((t) => MODELS[key].prefix.passage + t), dtype);
 }
 
 /** 사용자 검색어 */
-export async function embedQuery(text: string, key: ModelKey = DEFAULT_MODEL): Promise<number[]> {
-  return (await embed(key, [MODELS[key].prefix.query + text]))[0];
+export async function embedQuery(text: string, key: ModelKey = DEFAULT_MODEL, dtype: Dtype = SERVICE_DTYPE): Promise<number[]> {
+  return (await embed(key, [MODELS[key].prefix.query + text], dtype))[0];
 }
 
 /** pgvector 에 넣을 글자 모양 '[0.1,0.2,…]' */

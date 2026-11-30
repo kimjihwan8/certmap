@@ -6,7 +6,8 @@
     "load": "tsx src/load.ts",
     "embed": "tsx src/embed.ts",
     "sem-pool": "tsx src/sem_pool.ts",
-    "typecheck": "tsc"
+    "typecheck": "tsc",
+    "quant-bench": "tsx src/quant_bench.ts"
   },
   "dependencies": {
     "@restaurant-map/embed": "workspace:*",
