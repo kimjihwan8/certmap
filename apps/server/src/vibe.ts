@@ -4,6 +4,7 @@
  * 1. 검색어 → 벡터 (packages/embed, bge-m3 — DB 의 가게 글 벡터와 같은 모델)
  * 2. 기준점 근처에서 비슷한 정도(코사인 유사도)가 MIN_SIM 이상인 곳을 전부, 비슷한 순으로
  *    (몇 곳만 자르지 않는다 — 사용자 결정. 대신 기준 점수로 엉뚱한 곳을 뺀다. 근처에 너무 적으면 범위를 넓힌다)
+ * 2-1. 검색문 낱말이 모두 글자 그대로 든 가게는 점수가 낮아도 넣고 맨 위에 둔다 (결정 일지 46번, 하이브리드 검색)
  * 3. 이유: 가게마다 글의 어느 조각(이름·업종·인증·메뉴·소개글)이 걸렸는지 보여준다 (결정 일지 45번)
  *    - 검색문 낱말이 글자 그대로 든 조각이 있으면 그것 (계산이 거의 없다)
  *    - 없으면 조각들을 임베딩해 검색어와 가장 가까운 조각 (위쪽 EMBED_TOP 곳까지. 다 하면 느리다)
@@ -69,7 +70,7 @@ function pieces(text: string, name: string): Piece[] {
 }
 
 // 어디에나 들어가는 말은 글자 비교에서 뺀다 ("좋은 재료"의 '좋은'이 "분위기 좋은"의 이유가 되면 엉뚱하다)
-const STOP = new Set(["좋은", "맛있는", "맛집", "근처", "주변", "식당", "가게", "있는"]);
+const STOP = new Set(["좋은", "맛있는", "맛집", "근처", "주변", "식당", "가게", "있는", "파는", "하는"]);
 
 /** 검색문 → 글자로 비교할 낱말들. '국밥집' 은 '국밥' 으로 찾는다 */
 const wordsOf = (q: string) =>
@@ -97,6 +98,12 @@ export async function searchVibe(p: {
     ...p.certs.map((c) => `AND ${CERT_SQL[c]}`),
     ...(p.cats.length ? [`AND s.cat_small = ANY(${add(p.cats)})`] : []),
   ].join(" ");
+  // 글자 포함 (하이브리드 검색, 결정 일지 46번): 검색문 낱말이 '모두' 글자 그대로 든 가게는 점수가 기준 아래여도 넣고 맨 위에 둔다.
+  // "국밥"처럼 낱말 하나뿐인 검색문은 점수가 낮게 나와(대전역 근처 1등 0.593) 기준만 쓰면 근처 국밥집이 하나도 안 걸렸다.
+  // '하나라도'가 아니라 '모두': "분위기 좋은 국밥"에서 '분위기'만 든 가게까지 끌려오지 않게
+  const words = wordsOf(p.q);
+  const likes = words.length ? add(words.map((w) => `%${w.replace(/[\\%_]/g, "\\$&")}%`)) : null;
+  const lit = likes ? `t.text LIKE ALL(${likes}::text[])` : "false";
   const radiusParam = `$${params.length + 1}`;   // 반경은 맨 뒤에 붙인다 (전국 검색에서는 안 쓴다)
   const sql = (withinRadius: boolean) => `
     SELECT s.store_id, s.name, s.branch, s.cat_mid, s.cat_small, s.sgg, s.lat, s.lon, t.text,
@@ -108,8 +115,8 @@ export async function searchVibe(p: {
   // MATERIALIZED: 'ORDER BY 거리 LIMIT' 모양이면 Postgres 가 HNSW 색인을 쓰는데, 색인은 한 번에 40곳 남짓만 꺼내서
   // 기준을 넘는 곳이 더 있어도 잘린다. 반경 안 가게는 수천 곳이라 다 재도 빠르다
   const ranked = (withinRadius: boolean) => `
-    WITH c AS MATERIALIZED (${sql(withinRadius).replace("t.text,", "t.text, 1 - (t.embedding <=> $1::vector) AS sim,")})
-    SELECT * FROM c WHERE sim >= ${MIN_SIM} ORDER BY sim DESC LIMIT ${MAX_HITS}`;
+    WITH c AS MATERIALIZED (${sql(withinRadius).replace("t.text,", `t.text, 1 - (t.embedding <=> $1::vector) AS sim, ${lit} AS lit,`)})
+    SELECT * FROM c WHERE lit OR sim >= ${MIN_SIM} ORDER BY lit DESC, sim DESC LIMIT ${MAX_HITS}`;
 
   let rows: Record<string, any>[] = [];
   let radius: number | null = null;
