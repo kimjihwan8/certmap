@@ -57,7 +57,7 @@ async function nearStores(lat: number, lon: number): Promise<VibeHit[]> {
   );
   return rows.map((r) => ({
     storeId: r.store_id, name: r.name, branch: r.branch, category: r.cat_small, sgg: r.sgg,
-    distance: r.distance, lat: r.lat, lon: r.lon, sources: r.sources, evidence: "",
+    distance: r.distance, lat: r.lat, lon: r.lon, sources: r.sources, why: null,
   }));
 }
 

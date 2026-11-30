@@ -15,7 +15,16 @@ export interface ListItem {
   sources: string[];           // 실린 인증 원본 이름들. 비어 있으면 '공공 인증 없음'
   categoryHit?: boolean;       // 업종 칩을 만족했는지 (업종 글자를 진하게)
   score?: { got: number; of: number };   // 조건 몇 개 중 몇 개를 만족했는지
-  evidence?: string;           // 문장 검색: 가게 글에서 검색문과 가장 가까운 문장 (있을 때만)
+  why?: { kind: string; text: string; how: "글자" | "뜻" } | null;   // 문장 검색: 가게 글의 어느 조각이 걸렸나
+  mark?: string;               // 이름 검색: 이름에서 굵게 칠할 글자 (친 글자)
+  from?: string;               // 거리 기준 장소 ('대전역') → '대전역에서 1.2km'
+}
+
+/** 이름에서 친 글자를 굵게. 띄어쓰기가 달라서 못 찾으면 그대로 */
+function Marked({ name, mark }: { name: string; mark?: string }) {
+  const at = mark ? name.toLowerCase().indexOf(mark.toLowerCase()) : -1;
+  if (!mark || at < 0) return <>{name}</>;
+  return <>{name.slice(0, at)}<mark>{name.slice(at, at + mark.length)}</mark>{name.slice(at + mark.length)}</>;
 }
 
 export function StoreList({ items, active, hitSources, onPick, onHover }: {
@@ -37,7 +46,7 @@ export function StoreList({ items, active, hitSources, onPick, onHover }: {
           onMouseEnter={() => onHover(i)}
         >
           <div className="title-row">
-            <span className="name">{it.name}</span>
+            <span className="name"><Marked name={it.name} mark={it.mark} /></span>
             {it.branch && <span className="branch">{it.branch}</span>}
             {it.score && it.score.of > 1 && (
               <span className={it.score.got === it.score.of ? "score full" : "score"}>
@@ -46,7 +55,7 @@ export function StoreList({ items, active, hitSources, onPick, onHover }: {
             )}
           </div>
           <div className="info-row">
-            {[it.distance !== undefined && formatDistance(it.distance), it.place].filter(Boolean).join(" · ")}
+            {[it.distance !== undefined && (it.from ? `${it.from}에서 ${formatDistance(it.distance)}` : formatDistance(it.distance)), it.place].filter(Boolean).join(" · ")}
             {it.category && <span className={it.categoryHit ? "category hit" : "category"}>{it.category}</span>}
           </div>
           <div className="badges">
@@ -61,7 +70,13 @@ export function StoreList({ items, active, hitSources, onPick, onHover }: {
               );
             })}
           </div>
-          {it.evidence && <blockquote className="evidence">{it.evidence}</blockquote>}
+          {it.why && (
+            <div className="why">
+              <span className="why-kind">{it.why.kind}</span>
+              <span className="why-text">{it.why.text}</span>
+              <span className="why-how">{it.why.how === "글자" ? "글자가 같아요" : "뜻이 비슷해요"}</span>
+            </div>
+          )}
         </li>
       ))}
     </ul>

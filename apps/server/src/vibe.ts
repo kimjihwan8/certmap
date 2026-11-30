@@ -4,8 +4,10 @@
  * 1. 검색어 → 벡터 (packages/embed, bge-m3 — DB 의 가게 글 벡터와 같은 모델)
  * 2. 기준점 근처에서 비슷한 정도(코사인 유사도)가 MIN_SIM 이상인 곳을 전부, 비슷한 순으로
  *    (몇 곳만 자르지 않는다 — 사용자 결정. 대신 기준 점수로 엉뚱한 곳을 뺀다. 근처에 너무 적으면 범위를 넓힌다)
- * 3. 근거 문장: 위쪽 EVIDENCE_TOP 곳의 글을 문장으로 나눠 다시 임베딩하고, 검색어와 가장 가까운 문장을 고른다
- *    틀린 결과도 섞인다. 근거 문장을 보여주면 사용자가 맞는지 직접 판단할 수 있다
+ * 3. 이유: 가게마다 글의 어느 조각(이름·업종·인증·메뉴·소개글)이 걸렸는지 보여준다 (결정 일지 45번)
+ *    - 검색문 낱말이 글자 그대로 든 조각이 있으면 그것 (계산이 거의 없다)
+ *    - 없으면 조각들을 임베딩해 검색어와 가장 가까운 조각 (위쪽 EMBED_TOP 곳까지. 다 하면 느리다)
+ *    틀린 결과도 섞인다. 이유를 숨기지 않고 보여주면 "이름 때문에 잘못 걸렸구나"까지 사용자가 판단할 수 있다
  *
  * 글이 있는 가게(인증 가게 7.8만 곳)만 걸린다. 인증 없는 가게는 이 검색으로 찾을 수 없다 (결정 39번).
  * 칩을 골랐으면 그 조건을 모두 만족하는 가게 안에서만 찾는다 ("분위기 좋은 국밥집" → 국밥집 중에서 분위기).
@@ -24,36 +26,64 @@ export interface VibeHit {
   lat: number;
   lon: number;
   sources: string[];
-  evidence: string;          // 검색어와 가장 가까운 문장 (위쪽 EVIDENCE_TOP 곳만. 나머지는 빈칸)
+  why: Why | null;           // 왜 걸렸나. 못 구하면(아래쪽 가게) null
+}
+
+/** 가게 글에서 걸린 조각. kind = 조각 종류, how = 글자가 같아서 / 뜻이 비슷해서 */
+export interface Why {
+  kind: "이름" | "업종" | "인증" | "메뉴" | "소개글";
+  text: string;
+  how: "글자" | "뜻";
 }
 
 // 기준 점수: 검색문 6개로 순위별 점수를 재 보고 정했다 (결정 41번). 칼국수는 0.6 위가 거의 다 칼국수집,
 // 카페는 0.6 위가 다 카페였다. 검색문마다 맞는 점수가 달라서 완벽하지 않다 (닭갈비는 0.6 위에 돼지갈비가 섞인다)
 const MIN_SIM = 0.6;
 const MAX_HITS = 300;                  // 기준을 넘는 곳이 아주 많을 때(카페 등) 화면이 버티는 만큼만
-const EVIDENCE_TOP = 10;               // 근거 문장은 위쪽 몇 곳만 (가게마다 문장을 임베딩해야 해서, 다 하면 수십 초 걸린다)
+const EMBED_TOP = 30;                  // 글자로 못 찾은 가게 중 위쪽 몇 곳까지 조각을 임베딩하나 (다 하면 수십 초 걸린다)
 const MIN_RESULTS = 3;
 const RADII = [5000, 20000, 60000];   // 이 안에 MIN_RESULTS 곳이 안 되면 넓힌다. 그래도 없으면 전국
-const MAX_SENTENCES = 12;              // 가게 하나에서 근거 후보로 볼 문장 수 (너무 길면 임베딩이 느려진다)
+const MAX_PIECES = 12;                 // 가게 하나에서 이유 후보로 볼 조각 수 (소개글이 길면 임베딩이 느려진다)
 
 const dot = (a: number[], b: number[]) => a.reduce((s, x, i) => s + x * b[i], 0);   // 길이 1 벡터끼리는 내적 = 코사인
 
-// 가게 글에 규칙으로 붙인 인증 문구 (transform.sql 3-3 과 같아야 한다). 근거로 보여줘 봐야 배지와 같은 말이라 뺀다
+// 가게 글에 규칙으로 붙인 인증 문구 (transform.sql 3-3 과 같아야 한다). 조각이 이 문구로만 되어 있으면 '인증' 조각이다
 const CERT_PHRASES = new Set(["지자체가 지정한 모범음식점", "가격이 저렴한 착한가격업소", "30년 넘게 이어 온 오래된 가게",
   "한국관광공사가 소개한 음식점", "위생 등급을 받은 곳", "덜어 먹기와 수저 위생을 지키는 곳", "LX 직원 추천 맛집"]);
 
+type Piece = { kind: Why["kind"]; text: string };
+
 /**
- * 가게 글 → 근거 후보 문장들. 마침표 뒤에서 자른다.
- * 빼는 것: 너무 짧은 조각, 맨 앞의 가게 이름, 업종 문장('한식 국수/칼국수'), 인증 문구 — 목록에 이미 보이는 정보라서.
- * 남는 것: 메뉴('메뉴 닭갈비 13000원')와 관광공사 소개글 문장. 남는 게 없으면 근거 없이 보여준다
+ * 가게 글 → 종류가 붙은 조각들. 글은 transform.sql 3-3 이 '이름. 업종. 인증. 메뉴 …. 소개글' 순서로 이어 붙인 것이라
+ * 마침표 뒤에서 자르고 자리·모양으로 종류를 붙인다 (업종이 없는 가게는 두 번째 조각이 인증이나 메뉴다)
  */
-function sentences(text: string, name: string, category: string): string[] {
-  return text.split(/(?<=[.!?])\s+/).map((s) => s.trim())
-    .filter((s) => {
-      const bare = s.replace(/\.$/, "");
-      return s.length >= 8 && bare !== name && bare !== category && !bare.split(", ").every((p) => CERT_PHRASES.has(p));
-    })
-    .slice(0, MAX_SENTENCES);
+function pieces(text: string, name: string): Piece[] {
+  return text.split(/(?<=[.!?])\s+/).map((t) => t.trim()).filter(Boolean).slice(0, MAX_PIECES).map((t, i): Piece => {
+    const bare = t.replace(/\.$/, "");
+    if (i === 0 && bare === name) return { kind: "이름", text: bare };
+    if (bare.split(", ").every((p) => CERT_PHRASES.has(p))) return { kind: "인증", text: bare };
+    if (bare.startsWith("메뉴 ")) return { kind: "메뉴", text: bare.slice(3) };
+    if (i === 1) return { kind: "업종", text: bare.replace(/\s+/g, " ") };
+    return { kind: "소개글", text: bare };
+  });
+}
+
+// 어디에나 들어가는 말은 글자 비교에서 뺀다 ("좋은 재료"의 '좋은'이 "분위기 좋은"의 이유가 되면 엉뚱하다)
+const STOP = new Set(["좋은", "맛있는", "맛집", "근처", "주변", "식당", "가게", "있는"]);
+
+/** 검색문 → 글자로 비교할 낱말들. '국밥집' 은 '국밥' 으로 찾는다 */
+const wordsOf = (q: string) =>
+  q.split(/\s+/).filter((w) => !STOP.has(w)).map((w) => w.replace(/집$/, "")).filter((w) => w.length >= 2);
+
+/** 검색문 낱말이 글자 그대로 든 조각 (낱말이 가장 많이 든 것) */
+function literal(ps: Piece[], q: string): Piece | null {
+  const words = wordsOf(q);
+  let best: Piece | null = null, bestN = 0;
+  for (const p of ps) {
+    const n = words.filter((w) => p.text.includes(w)).length;
+    if (n > bestN) [best, bestN] = [p, n];
+  }
+  return best;
 }
 
 export async function searchVibe(p: {
@@ -93,21 +123,26 @@ export async function searchVibe(p: {
     radius = null;   // 전국
   }
 
-  // 근거 문장: 고른 가게들의 문장을 한 번에 임베딩해서 (가게마다 따로 부르는 것보다 빠르다) 가게별로 가장 가까운 문장
-  const split = rows.map((r, i) => (i < EVIDENCE_TOP ? sentences(r.text, r.name, [r.cat_mid, r.cat_small].filter(Boolean).join(" ")) : []));
-  const flat = split.flat();
+  // 이유: 먼저 글자로, 못 찾은 가게는 위쪽 EMBED_TOP 곳까지 조각을 한 번에 임베딩해서 (가게마다 따로 부르는 것보다 빠르다)
+  const split = rows.map((r) => pieces(r.text, r.name));
+  const why: (Why | null)[] = split.map((ps) => {
+    const hit = literal(ps, p.q);
+    return hit ? { ...hit, how: "글자" } : null;
+  });
+  const need = rows.map((_, i) => i).filter((i) => !why[i]).slice(0, EMBED_TOP);
+  const flat = need.flatMap((i) => split[i].map((x) => x.text));
   const vecs = flat.length ? await embedPassages(flat) : [];
   let k = 0;
-  const hits = rows.map((r, i) => {
-    let best = "", bestScore = -1;
-    for (const s of split[i]) {
+  for (const i of need) {
+    let bestScore = -1;
+    for (const piece of split[i]) {
       const score = dot(qv, vecs[k++]);
-      if (score > bestScore) [best, bestScore] = [s, score];
+      if (score > bestScore) [why[i], bestScore] = [{ ...piece, how: "뜻" }, score];
     }
-    return {
-      storeId: r.store_id, name: r.name, branch: r.branch, category: r.cat_small, sgg: r.sgg,
-      distance: r.distance, lat: r.lat, lon: r.lon, sources: r.sources, evidence: best,
-    };
-  });
+  }
+  const hits = rows.map((r, i) => ({
+    storeId: r.store_id, name: r.name, branch: r.branch, category: r.cat_small, sgg: r.sgg,
+    distance: r.distance, lat: r.lat, lon: r.lon, sources: r.sources, why: why[i],
+  }));
   return { radius, hits };
 }
