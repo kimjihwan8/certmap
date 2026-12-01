@@ -4,7 +4,7 @@
  * 가장 단순한 버전부터 (사용자 방침): 규칙·칩·분해를 미리 설계하지 않는다.
  *   1. Claude 가 문장을 { 장소, 검색문 } 으로 바꾼다
  *        장소   = 문장에 나온 지명·역·건물 (거리 계산은 의미 검색이 못 하므로 이것만 따로 받는다)
- *        검색문 = 나머지를 가게 소개글에서 의미 검색이 잘 되도록 다듬은 문장
+ *        검색문 = 음식·업종·분위기·조건의 핵심 낱말만, 사용자가 쓴 말 그대로 (다듬지 않는다. 결정 47번)
  *   2. 장소 → 좌표 (상가 건물 이름이 같은 곳. 못 찾으면 지금 지도 중심)
  *   3. 그 근처에서 검색문과 뜻이 가까운 가게 (bge-m3 의미 검색 + 근거 문장, vibe.ts)
  *      검색문이 비면("대전역"만 친 경우) 의미 검색을 하지 않고, 그 근처 인증 가게를 전부 가까운 순으로 (결정 41번)
@@ -30,17 +30,27 @@ const MODEL = process.env.CLAUDE_MODEL ?? "claude-haiku-5-5";
 let client: Anthropic | null = null;
 
 // Claude 가 돌려줄 모양. 이 모양 밖의 답은 API 가 막아 준다 (구조화 출력)
-const Understood = z.object({
+export const Understood = z.object({
   place: z.string().describe("문장에 나온 지명·역·건물·동네 이름 하나. 없으면 빈 문자열"),
-  query: z.string().describe("장소를 뺀 나머지 요구를, 가게 소개글에서 찾기 좋은 자연스러운 한국어 문장으로. 요구가 없거나 '맛집'뿐이면 빈 문자열"),
+  query: z.string().describe("음식·업종·분위기·조건의 핵심 낱말만, 사용자가 쓴 말 그대로. 없으면 빈 문자열"),
 });
 export type Understood = z.infer<typeof Understood>;
 
-const SYSTEM = `너는 식당 지도 서비스의 검색창이다. 사용자가 친 문장을 받아서 두 가지로 바꾼다.
-- place: 문장에 나온 장소(역, 동네, 건물, 지명) 이름만. 장소가 없으면 빈 문자열.
-- query: 장소를 뺀 나머지 요구를, 가게 소개글에서 의미 검색으로 찾기 좋은 문장으로 다듬는다.
-  장소 말고 다른 요구가 없거나 "맛집", "식당", "밥집"처럼 아무 가게나 뜻하는 말뿐이면 빈 문자열로 둔다.
-가게 이름이나 사실을 지어내지 말고, 사용자가 말한 것만 옮긴다.`;
+// 결정 47번에서 바꿨다. 전에는 query 를 "의미 검색으로 찾기 좋은 문장으로 다듬으라"고 했더니
+// "국밥 맛집 추천", "순대국을 파는 가게"처럼 말을 보태서, 낱말이 모두 들어 있어야 하는 글자 포함 검색(46번)이 줄었다.
+// 예시는 시험 문제(parse_queries.csv)에 없는 문장만 쓴다 — 시험 문장을 넣으면 점수가 부풀려진다
+export const SYSTEM = `너는 식당 지도 서비스의 검색창이다. 사용자가 친 문장을 두 칸으로 나눈다.
+
+place: 문장에 나온 장소(역, 동네, 건물, 지명, 명소) 이름만. "근처", "앞", "에서" 같은 말은 붙이지 않는다. 없으면 빈 문자열.
+
+query: 원하는 음식·업종·분위기·조건의 핵심 낱말만, 사용자가 쓴 말 그대로 적는다. 다듬거나 말을 보태지 않는다.
+- 뺄 것: 위치 말("근처", "주변", "가까운", "쪽"), 부탁하는 말("추천해줘", "알려줘", "있어?", "찾아줘", "먹고 싶어"),
+  조사("을", "에서"), 아무 가게나 뜻하는 말("맛집", "식당", "밥집", "곳", "데"), 막연한 칭찬("맛있는", "괜찮은", "잘하는")
+- 꾸미는 말은 핵심 낱말로 줄인다: "야경이 보이는 술집" → "야경 술집", "혼술하기 좋은 곳" → "혼술", "주차 되는 횟집" → "주차 횟집"
+- 카페, 술집, 빵집, 고깃집처럼 특정 업종을 뜻하는 말은 조건이다. 빼지 않는다.
+- 뺄 것을 다 빼고 남는 게 없으면 빈 문자열.
+
+가게 이름이나 사실을 지어내지 않는다.`;
 
 const NEAR_RADIUS = 5000;   // 장소만 쳤을 때 보여줄 범위 (미터)
 
@@ -73,10 +83,12 @@ export interface AskResult {
   ms: { claude: number; search: number };
 }
 
-export async function ask(text: string, lat: number, lon: number): Promise<AskResult> {
-  const t0 = Date.now();
+/**
+ * 문장 → { 장소, 검색문 }. 검색과 따로 떼어 둔 이유: 다른 방법(작은 모델·규칙)과 같은 시험 문제로 비교하려고 (parse_bench.ts)
+ * usage = 들어간·나온 토큰 수 (비용 계산용)
+ */
+export async function understand(text: string): Promise<{ understood: Understood; usage: { input: number; output: number } }> {
   client ??= new Anthropic();
-  const byName = searchStores(text, lat, lon).catch((): SearchHit[] => []);   // 기다리지 않고 먼저 시작 (Claude 응답 1~2초 동안 끝난다)
   const response = await client.messages.parse({
     model: MODEL,
     max_tokens: 2000,
@@ -88,6 +100,13 @@ export async function ask(text: string, lat: number, lon: number): Promise<AskRe
   // 거절되거나 모양이 깨지면, 문장을 그대로 검색문으로 쓴다 (검색이 멈추는 것보다 낫다)
   const understood: Understood =
     response.stop_reason !== "refusal" && response.parsed_output ? response.parsed_output : { place: "", query: text };
+  return { understood, usage: { input: response.usage.input_tokens, output: response.usage.output_tokens } };
+}
+
+export async function ask(text: string, lat: number, lon: number): Promise<AskResult> {
+  const t0 = Date.now();
+  const byName = searchStores(text, lat, lon).catch((): SearchHit[] => []);   // 기다리지 않고 먼저 시작 (Claude 응답 1~2초 동안 끝난다)
+  const { understood } = await understand(text);
   const claudeMs = Date.now() - t0;
 
   const t1 = Date.now();
