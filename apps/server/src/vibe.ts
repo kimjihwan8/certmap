@@ -73,7 +73,7 @@ function pieces(text: string, name: string): Piece[] {
 const STOP = new Set(["좋은", "맛있는", "맛집", "근처", "주변", "식당", "가게", "있는", "파는", "하는"]);
 
 /** 검색문 → 글자로 비교할 낱말들. '국밥집' 은 '국밥' 으로 찾는다 */
-const wordsOf = (q: string) =>
+export const wordsOf = (q: string) =>
   q.split(/\s+/).filter((w) => !STOP.has(w)).map((w) => w.replace(/집$/, "")).filter((w) => w.length >= 2);
 
 /** 검색문 낱말이 글자 그대로 든 조각 (낱말이 가장 많이 든 것) */
