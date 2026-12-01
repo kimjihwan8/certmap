@@ -16,6 +16,9 @@ importers:
       '@hono/node-server':
         specifier: ^2.1.11
         version: 2.1.11(hono@4.13.22)
+      '@huggingface/transformers':
+        specifier: ^4.3.2
+        version: 4.3.2(@types/node@26.6.7)
       '@restaurant-map/embed':
         specifier: workspace:*
         version: link:../../packages/embed

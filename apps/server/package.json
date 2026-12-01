@@ -15,6 +15,7 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
     "@hono/node-server": "^2.1.11",
+    "@huggingface/transformers": "^4.3.2",
     "@restaurant-map/embed": "workspace:*",
     "hono": "^4.13.22",
     "pg": "^8.23.1",

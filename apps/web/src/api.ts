@@ -60,10 +60,10 @@ export async function fetchBuilding(id: string) {
 export type BuildingStore = Awaited<ReturnType<typeof fetchBuilding>>[number];
 
 
-/** 자연어 검색 v0: Claude 가 문장을 { 장소, 검색문 } 으로 읽고, 그 근처에서 의미 검색 (결정 38번) */
+/** 자연어 검색: 모델(기본 태깅 모델, 결정 48번)이 문장을 { 장소, 검색문 } 으로 나누고, 그 근처에서 의미 검색 (결정 38번) */
 export async function askQuery(q: string, lat: number, lon: number) {
   const res = await client.api.ask.$get({ query: { q, lat: String(lat), lon: String(lon) } });
-  if (!res.ok) throw new Error("검색하지 못했어요 (Claude 연결을 확인해 주세요)");
+  if (!res.ok) throw new Error("검색하지 못했어요 (서버 연결을 확인해 주세요)");
   return res.json();
 }
 
