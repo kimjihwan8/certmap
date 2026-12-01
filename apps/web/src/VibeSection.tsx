@@ -1,12 +1,12 @@
 /**
  * 문장 검색 결과: 머리말 하나 + 가게 목록. 결정 일지 37·38·41번.
- * - vibe: Claude 가 다듬은 검색문으로 인증 가게 글(업종·인증·메뉴·소개글)을 의미 검색한 결과. 기준 점수를 넘는 곳 전부.
+ * - vibe: 문장에서 나눈 검색문으로 인증 가게 글(업종·인증·메뉴·소개글)을 의미 검색한 결과. 기준 점수를 넘는 곳 전부.
  *   틀린 결과도 섞인다. 그래서 가게마다 글의 어느 조각이 걸렸는지(이유)를 보여주고, 맞는지는 사용자가 판단하게 한다 (결정 45번).
  * 이름 검색 결과는 친 글자를 굵게, 거리는 '대전역에서 1.2km'처럼 기준 장소를 붙인다.
  * - near: 장소만 쳤을 때. 그 근처 인증 가게 전부, 가까운 순.
  * 목록 모양은 다른 목록(StoreList)과 같다 — 인증 배지가 같은 자리에 보여야 비교하기 쉽다.
- * 맨 위: 이름에 친 글자가 들어간 가게 (규칙, 인증 없는 가게까지). Claude 가 가게 이름을 장소로 잘라도 찾을 수 있게 (결정 43번)
- * 머리말 아래 작은 줄: Claude 가 문장을 어떻게 읽었는지. 결과가 이상하면 원인을 볼 수 있다 (장소를 잘못 읽었나, 검색문이 이상한가)
+ * 맨 위: 이름에 친 글자가 들어간 가게 (규칙, 인증 없는 가게까지). 모델이 가게 이름을 장소로 잘라도 찾을 수 있게 (결정 43번)
+ * 머리말 아래 작은 줄: 모델(태깅 모델 또는 Claude, 결정 48번)이 문장을 어떻게 읽었는지. 결과가 이상하면 원인을 볼 수 있다 (장소를 잘못 읽었나, 검색문이 이상한가)
  */
 import { useState } from "react";
 import type { AskResult } from "./api";
@@ -15,7 +15,7 @@ import { type ListItem, StoreList } from "./StoreList";
 
 export function VibeSection({ text, result, onPick, onHover }: {
   text: string;                 // 사용자가 친 문장
-  result: AskResult | null;     // null = Claude 가 읽는 중
+  result: AskResult | null;     // null = 문장을 읽는 중
   onPick: (storeId: string) => void;
   onHover: (point: { lat: number; lon: number } | null) => void;
 }) {
@@ -72,8 +72,8 @@ export function VibeSection({ text, result, onPick, onHover }: {
           <div className="title">{title}</div>
           <div className="sub">{sub}</div>
           <div className="read">
-            Claude가 읽은 것: 장소 {u.place ? `“${u.place}”` : "없음"} · 검색문 {u.query ? `“${u.query}”` : "없음"}
-            {" · "}{((result.ms.claude + result.ms.search) / 1000).toFixed(1)}초
+            {result.parser === "claude" ? "Claude가" : "태깅 모델이"} 읽은 것: 장소 {u.place ? `“${u.place}”` : "없음"} · 검색문 {u.query ? `“${u.query}”` : "없음"}
+            {" · "}{((result.ms.parse + result.ms.search) / 1000).toFixed(1)}초
           </div>
         </div>
       </div>

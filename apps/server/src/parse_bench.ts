@@ -3,6 +3,8 @@
  *
  * 사용: pnpm --filter @restaurant-map/server exec tsx src/parse_bench.ts claude
  *       pnpm --filter @restaurant-map/server exec tsx src/parse_bench.ts exaone-q8   (작은 모델: 이름은 결과에 붙일 이름)
+ *       pnpm --filter @restaurant-map/server exec tsx src/parse_bench.ts tagger     (태깅 모델, 서비스와 같은 코드)
+ *       pnpm --filter @restaurant-map/server exec tsx src/parse_bench.ts tagger-q8  (tagger- 로 시작하면 파이썬 태깅 모델 서버)
  *       작은 모델은 llama.cpp 서버(llama-server)를 먼저 띄워 둔다. LLAMA_URL 기본값 http://127.0.0.1:8791
  *       Claude 와 같은 프롬프트(SYSTEM)·같은 출력 모양(Understood)을 쓴다 — 모델만 바꿔 비교하려고
  *
@@ -21,6 +23,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
 import { SYSTEM, Understood, understand } from "./ask.js";
+import { tag } from "./tagger.js";
 import { wordsOf } from "./vibe.js";
 
 const ROOT = join(import.meta.dirname, "..", "..", "..");
@@ -60,7 +63,18 @@ const llama: Parser = async (text) => {
     usage: { input: body.tokens_evaluated ?? 0, output: body.tokens_predicted ?? 0 },
   };
 };
-const parserFor = (system: string): Parser => (system === "claude" ? understand : llama);
+// 태깅 모델: 글을 쓰지 않고 문장에서 글자를 골라내기만 한다. 결정 47-3·48번
+// tagger = 서비스와 같은 코드(tagger.ts, Node 안에서 ONNX). tagger-fp32 처럼 뒤에 붙이면 파이썬 서버(scripts/tag_model.py serve)
+const TAGGER_URL = process.env.TAGGER_URL ?? "http://127.0.0.1:8792";
+const tagger: Parser = async (text) => {
+  const res = await fetch(`${TAGGER_URL}/parse`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text }) });
+  return { understood: Understood.parse(await res.json()) };
+};
+const parserFor = (system: string): Parser =>
+  system === "claude" ? understand
+  : system === "tagger" ? async (text) => ({ understood: await tag(text) })
+  : system.startsWith("tagger-") ? tagger
+  : llama;
 
 const norm = (s: string) => s.replace(/\s+/g, "");
 const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((w) => b.includes(w));

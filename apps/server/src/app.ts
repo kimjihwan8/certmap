@@ -7,7 +7,7 @@
  *   GET /api/search?q=&lat=&lon=  상호 검색 + 장소(건물 이름) (JSON)
  *   GET /api/find?lat=&lon=&certs=&cats=&q=  조건 검색: 칩으로 고른 조건을 많이 만족하는 순 (JSON)
  *   GET /api/categories       업종 칩 목록 (JSON)
- *   GET /api/ask?q=&lat=&lon= 자연어 검색 v0: Claude 가 문장을 읽고 → 의미 검색 (JSON)
+ *   GET /api/ask?q=&lat=&lon= 자연어 검색: 문장을 { 장소, 검색문 } 으로 나누고 → 의미 검색 (JSON)
  *   GET /api/vibe?q=&lat=&lon=&certs=&cats=  의미 검색: 관광공사 소개글에서 + 근거 문장 (JSON)
  */
 import { Hono } from "hono";

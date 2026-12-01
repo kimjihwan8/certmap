@@ -259,3 +259,159 @@ qwen3.5-0.8b-q8,p49,성심당,,성심당,성심당,성심당,1426,false,true,tru
 qwen3.5-0.8b-q8,p50,대전 성심당,대전,성심당,성심당,식당,1351,false,true,false,false
 qwen3.5-0.8b-q8,p51,장충동왕족발,,장충동왕족발,왕족,왕족,1421,false,true,false,false
 qwen3.5-0.8b-q8,p52,명동교자,,명동교자,교,자,1425,false,true,false,false
+tagger-fp32,p01,대전역 국밥,대전역,국밥,대전역,국밥,17,true,true,true,true
+tagger-fp32,p02,대전역 근처 국밥,대전역,국밥,대전역,국밥,5,true,true,true,true
+tagger-fp32,p03,춘천역 닭갈비,춘천역,닭갈비,춘천역,닭갈비,4,true,true,true,true
+tagger-fp32,p04,강남역 카페,강남역,카페,강남역,카페,4,true,true,true,true
+tagger-fp32,p05,대전역 칼국수,대전역,칼국수,대전역,칼국수,4,true,true,true,true
+tagger-fp32,p06,전주 비빔밥,전주,비빔밥,전주,비빔밥,3,true,true,true,true
+tagger-fp32,p07,은행동 돈까스,은행동,돈까스,은행동,돈까스,4,true,true,true,true
+tagger-fp32,p08,성수동 파스타,성수동,파스타,성수동,파스타,3,true,true,true,true
+tagger-fp32,p09,서울역 근처 순대국,서울역,순대국,서울역,순대국,4,true,true,true,true
+tagger-fp32,p10,부산역 밀면,부산역,밀면,부산역,밀면,3,true,true,true,true
+tagger-fp32,p11,홍대입구역 라멘,홍대입구역,라멘,홍대입구역,라멘,4,true,true,true,true
+tagger-fp32,p12,수원역 주변 짜장면,수원역,짜장면,수원역,짜장면,4,true,true,true,true
+tagger-fp32,p13,서울역 근처 분위기 좋은 국밥집,서울역,분위기 국밥,서울역,분위기 국밥,3,true,true,true,true
+tagger-fp32,p14,강남역 조용한 카페,강남역,조용한 카페,강남역,조용한 카페,3,true,true,true,true
+tagger-fp32,p15,대전역 근처 오래된 노포,대전역,오래된 노포,대전역,노포,4,true,true,false,false
+tagger-fp32,p16,광화문 가성비 좋은 한식,광화문,가성비 한식,광화문,가성비 한식,4,true,true,true,true
+tagger-fp32,p17,성수동 혼밥하기 좋은 곳,성수동,혼밥,성수동,혼밥,4,true,true,true,true
+tagger-fp32,p18,춘천역 근처 주차 되는 닭갈비집,춘천역,주차 닭갈비,춘천역,주차 닭갈비,3,true,true,true,true
+tagger-fp32,p19,강릉역 바다 보이는 카페,강릉역,바다 카페,강릉역,바다 카페,3,true,true,true,true
+tagger-fp32,p20,여의도 회식하기 좋은 고깃집,여의도,회식 고깃집,여의도,회식 고깃,3,true,true,true,true
+tagger-fp32,p21,대전역,대전역,,대전역,,3,true,true,true,true
+tagger-fp32,p22,은행동 맛집,은행동,,은행동,,3,true,true,true,true
+tagger-fp32,p23,강남역 근처 식당,강남역,,강남역,,2,true,true,true,true
+tagger-fp32,p24,성수동 밥집,성수동,,성수동,,3,true,true,true,true
+tagger-fp32,p25,서울역 주변 맛집 추천해줘,서울역,,서울역,,3,true,true,true,true
+tagger-fp32,p26,춘천역 근처에 먹을 데 있어?,춘천역,,춘천역,,4,true,true,true,true
+tagger-fp32,p27,부산역 근처 맛있는 곳 알려줘,부산역,,부산역,,3,true,true,true,true
+tagger-fp32,p28,광화문 근처 괜찮은 식당 있나,광화문,,광화문,,3,true,true,true,true
+tagger-fp32,p29,대전역 국밥 추천해줘,대전역,국밥,대전역,국밥,3,true,true,true,true
+tagger-fp32,p30,춘천역에서 가까운 닭갈비집 알려줘,춘천역,닭갈비,춘천역,닭갈비,3,true,true,true,true
+tagger-fp32,p31,강남역 주변에 파스타 맛집 찾아줘,강남역,파스타,강남역,파스타,3,true,true,true,true
+tagger-fp32,p32,서울역 근처에 순대국 파는 데 있어?,서울역,순대국,서울역,순대국,3,true,true,true,true
+tagger-fp32,p33,부산역 앞에서 밀면 먹고 싶어,부산역,밀면,부산역,밀면,3,true,true,true,true
+tagger-fp32,p34,성수동에 조용한 카페 좀 찾아줄래?,성수동,조용한 카페,성수동,조용한 카페,3,true,true,true,true
+tagger-fp32,p35,수원역 쪽 짜장면 잘하는 집,수원역,짜장면,수원역,짜장면,3,true,true,true,true
+tagger-fp32,p36,대전역 가까운 칼국수집 어디야,대전역,칼국수,대전역,칼국수,3,true,true,true,true
+tagger-fp32,p37,홍대입구역에서 걸어갈 만한 라멘집,홍대입구역,라멘,홍대입구역,라멘,3,true,true,true,true
+tagger-fp32,p38,광화문 근처 한정식 집 좀 알려주세요,광화문,한정식,광화문,한정식,3,true,true,true,true
+tagger-fp32,p39,얼큰한 국물,,얼큰한 국물,,얼큰한 국물,3,true,true,true,true
+tagger-fp32,p40,혼밥하기 좋은 곳,,혼밥,,혼밥,3,true,true,true,true
+tagger-fp32,p41,아이랑 가기 좋은 식당,,아이,,아이,3,true,true,true,true
+tagger-fp32,p42,비 오는 날 파전,,비 파전,,비 오는 날 파전,3,true,true,false,true
+tagger-fp32,p43,해장하기 좋은 곳,,해장,,해장,3,true,true,true,true
+tagger-fp32,p44,근처 국밥집 추천해줘,,국밥,,국밥,3,true,true,true,true
+tagger-fp32,p45,해운대 회,해운대,회,해운대,회,3,true,true,true,true
+tagger-fp32,p46,경복궁 근처 한식,경복궁,한식,경복궁,한식,3,true,true,true,true
+tagger-fp32,p47,제주 흑돼지,제주,흑돼지,제주,흑돼지,3,true,true,true,true
+tagger-fp32,p48,명동 칼국수,명동,칼국수,명동,칼국수,3,true,true,true,true
+tagger-fp32,p49,성심당,,성심당,,성심당,3,true,true,true,true
+tagger-fp32,p50,대전 성심당,대전,성심당,,성심당,3,false,true,true,true
+tagger-fp32,p51,장충동왕족발,,장충동왕족발,장충동왕족,발,3,false,true,false,false
+tagger-fp32,p52,명동교자,,명동교자,명동,교,3,false,true,false,false
+tagger-q8,p01,대전역 국밥,대전역,국밥,대전역,국밥,17,true,true,true,true
+tagger-q8,p02,대전역 근처 국밥,대전역,국밥,대전역,국밥,5,true,true,true,true
+tagger-q8,p03,춘천역 닭갈비,춘천역,닭갈비,춘천역,닭갈비,4,true,true,true,true
+tagger-q8,p04,강남역 카페,강남역,카페,강남역,카페,4,true,true,true,true
+tagger-q8,p05,대전역 칼국수,대전역,칼국수,대전역,칼국수,4,true,true,true,true
+tagger-q8,p06,전주 비빔밥,전주,비빔밥,전주,비빔밥,4,true,true,true,true
+tagger-q8,p07,은행동 돈까스,은행동,돈까스,은행동,돈까스,5,true,true,true,true
+tagger-q8,p08,성수동 파스타,성수동,파스타,성수동,파스타,4,true,true,true,true
+tagger-q8,p09,서울역 근처 순대국,서울역,순대국,서울역,순대국,5,true,true,true,true
+tagger-q8,p10,부산역 밀면,부산역,밀면,부산역,밀면,5,true,true,true,true
+tagger-q8,p11,홍대입구역 라멘,홍대입구역,라멘,홍대입구역,라멘,4,true,true,true,true
+tagger-q8,p12,수원역 주변 짜장면,수원역,짜장면,수원역,짜장면,4,true,true,true,true
+tagger-q8,p13,서울역 근처 분위기 좋은 국밥집,서울역,분위기 국밥,서울역,분위기 국밥,5,true,true,true,true
+tagger-q8,p14,강남역 조용한 카페,강남역,조용한 카페,강남역,조용한 카페,4,true,true,true,true
+tagger-q8,p15,대전역 근처 오래된 노포,대전역,오래된 노포,대전역,노포,5,true,true,false,false
+tagger-q8,p16,광화문 가성비 좋은 한식,광화문,가성비 한식,광화문,가성비 한식,4,true,true,true,true
+tagger-q8,p17,성수동 혼밥하기 좋은 곳,성수동,혼밥,성수동,혼밥,5,true,true,true,true
+tagger-q8,p18,춘천역 근처 주차 되는 닭갈비집,춘천역,주차 닭갈비,춘천역,주차 닭갈비,5,true,true,true,true
+tagger-q8,p19,강릉역 바다 보이는 카페,강릉역,바다 카페,강릉역,바다 카페,4,true,true,true,true
+tagger-q8,p20,여의도 회식하기 좋은 고깃집,여의도,회식 고깃집,여의도,회식 고깃,4,true,true,true,true
+tagger-q8,p21,대전역,대전역,,대전역,,3,true,true,true,true
+tagger-q8,p22,은행동 맛집,은행동,,은행동,,3,true,true,true,true
+tagger-q8,p23,강남역 근처 식당,강남역,,강남역,,3,true,true,true,true
+tagger-q8,p24,성수동 밥집,성수동,,성수동,,3,true,true,true,true
+tagger-q8,p25,서울역 주변 맛집 추천해줘,서울역,,서울역,,4,true,true,true,true
+tagger-q8,p26,춘천역 근처에 먹을 데 있어?,춘천역,,춘천역,,5,true,true,true,true
+tagger-q8,p27,부산역 근처 맛있는 곳 알려줘,부산역,,부산역,,5,true,true,true,true
+tagger-q8,p28,광화문 근처 괜찮은 식당 있나,광화문,,광화문,,5,true,true,true,true
+tagger-q8,p29,대전역 국밥 추천해줘,대전역,국밥,대전역,국밥,4,true,true,true,true
+tagger-q8,p30,춘천역에서 가까운 닭갈비집 알려줘,춘천역,닭갈비,춘천역,닭갈비,5,true,true,true,true
+tagger-q8,p31,강남역 주변에 파스타 맛집 찾아줘,강남역,파스타,강남역,파스타,4,true,true,true,true
+tagger-q8,p32,서울역 근처에 순대국 파는 데 있어?,서울역,순대국,서울역,순대국,5,true,true,true,true
+tagger-q8,p33,부산역 앞에서 밀면 먹고 싶어,부산역,밀면,부산역,밀면,5,true,true,true,true
+tagger-q8,p34,성수동에 조용한 카페 좀 찾아줄래?,성수동,조용한 카페,성수동,조용한 카페,5,true,true,true,true
+tagger-q8,p35,수원역 쪽 짜장면 잘하는 집,수원역,짜장면,수원역,짜장면,5,true,true,true,true
+tagger-q8,p36,대전역 가까운 칼국수집 어디야,대전역,칼국수,대전역,칼국수,5,true,true,true,true
+tagger-q8,p37,홍대입구역에서 걸어갈 만한 라멘집,홍대입구역,라멘,홍대입구역,라멘,5,true,true,true,true
+tagger-q8,p38,광화문 근처 한정식 집 좀 알려주세요,광화문,한정식,광화문,한정식,5,true,true,true,true
+tagger-q8,p39,얼큰한 국물,,얼큰한 국물,,얼큰한 국물,4,true,true,true,true
+tagger-q8,p40,혼밥하기 좋은 곳,,혼밥,,혼밥,6,true,true,true,true
+tagger-q8,p41,아이랑 가기 좋은 식당,,아이,,아이,5,true,true,true,true
+tagger-q8,p42,비 오는 날 파전,,비 파전,,비 오는 날 파전,4,true,true,false,true
+tagger-q8,p43,해장하기 좋은 곳,,해장,,해장,4,true,true,true,true
+tagger-q8,p44,근처 국밥집 추천해줘,,국밥,,국밥,3,true,true,true,true
+tagger-q8,p45,해운대 회,해운대,회,해운대,회,4,true,true,true,true
+tagger-q8,p46,경복궁 근처 한식,경복궁,한식,경복궁,한식,4,true,true,true,true
+tagger-q8,p47,제주 흑돼지,제주,흑돼지,제주,흑돼지,4,true,true,true,true
+tagger-q8,p48,명동 칼국수,명동,칼국수,명동,칼국수,4,true,true,true,true
+tagger-q8,p49,성심당,,성심당,,성심당,4,true,true,true,true
+tagger-q8,p50,대전 성심당,대전,성심당,,성심당,4,false,true,true,true
+tagger-q8,p51,장충동왕족발,,장충동왕족발,장충동왕족,발,4,false,true,false,false
+tagger-q8,p52,명동교자,,명동교자,명동,,5,false,false,false,false
+tagger,p01,대전역 국밥,대전역,국밥,대전역,국밥,110,true,true,true,true
+tagger,p02,대전역 근처 국밥,대전역,국밥,대전역,국밥,2,true,true,true,true
+tagger,p03,춘천역 닭갈비,춘천역,닭갈비,춘천역,닭갈비,2,true,true,true,true
+tagger,p04,강남역 카페,강남역,카페,강남역,카페,2,true,true,true,true
+tagger,p05,대전역 칼국수,대전역,칼국수,대전역,칼국수,2,true,true,true,true
+tagger,p06,전주 비빔밥,전주,비빔밥,전주,비빔밥,1,true,true,true,true
+tagger,p07,은행동 돈까스,은행동,돈까스,은행동,돈까스,2,true,true,true,true
+tagger,p08,성수동 파스타,성수동,파스타,성수동,파스타,2,true,true,true,true
+tagger,p09,서울역 근처 순대국,서울역,순대국,서울역,순대국,2,true,true,true,true
+tagger,p10,부산역 밀면,부산역,밀면,부산역,밀면,2,true,true,true,true
+tagger,p11,홍대입구역 라멘,홍대입구역,라멘,홍대입구역,라멘,2,true,true,true,true
+tagger,p12,수원역 주변 짜장면,수원역,짜장면,수원역,짜장면,2,true,true,true,true
+tagger,p13,서울역 근처 분위기 좋은 국밥집,서울역,분위기 국밥,서울역,분위기 국밥,2,true,true,true,true
+tagger,p14,강남역 조용한 카페,강남역,조용한 카페,강남역,조용한 카페,2,true,true,true,true
+tagger,p15,대전역 근처 오래된 노포,대전역,오래된 노포,대전역,노포,2,true,true,false,false
+tagger,p16,광화문 가성비 좋은 한식,광화문,가성비 한식,광화문,가성비 한식,2,true,true,true,true
+tagger,p17,성수동 혼밥하기 좋은 곳,성수동,혼밥,성수동,혼밥,2,true,true,true,true
+tagger,p18,춘천역 근처 주차 되는 닭갈비집,춘천역,주차 닭갈비,춘천역,주차 닭갈비,2,true,true,true,true
+tagger,p19,강릉역 바다 보이는 카페,강릉역,바다 카페,강릉역,바다 카페,1,true,true,true,true
+tagger,p20,여의도 회식하기 좋은 고깃집,여의도,회식 고깃집,여의도,회식 고깃,2,true,true,true,true
+tagger,p21,대전역,대전역,,대전역,,1,true,true,true,true
+tagger,p22,은행동 맛집,은행동,,은행동,,2,true,true,true,true
+tagger,p23,강남역 근처 식당,강남역,,강남역,,1,true,true,true,true
+tagger,p24,성수동 밥집,성수동,,성수동,,1,true,true,true,true
+tagger,p25,서울역 주변 맛집 추천해줘,서울역,,서울역,,2,true,true,true,true
+tagger,p26,춘천역 근처에 먹을 데 있어?,춘천역,,춘천역,,2,true,true,true,true
+tagger,p27,부산역 근처 맛있는 곳 알려줘,부산역,,부산역,,1,true,true,true,true
+tagger,p28,광화문 근처 괜찮은 식당 있나,광화문,,광화문,,1,true,true,true,true
+tagger,p29,대전역 국밥 추천해줘,대전역,국밥,대전역,국밥,1,true,true,true,true
+tagger,p30,춘천역에서 가까운 닭갈비집 알려줘,춘천역,닭갈비,춘천역,닭갈비,2,true,true,true,true
+tagger,p31,강남역 주변에 파스타 맛집 찾아줘,강남역,파스타,강남역,파스타,2,true,true,true,true
+tagger,p32,서울역 근처에 순대국 파는 데 있어?,서울역,순대국,서울역,순대국,1,true,true,true,true
+tagger,p33,부산역 앞에서 밀면 먹고 싶어,부산역,밀면,부산역,밀면,2,true,true,true,true
+tagger,p34,성수동에 조용한 카페 좀 찾아줄래?,성수동,조용한 카페,성수동,조용한 카페,2,true,true,true,true
+tagger,p35,수원역 쪽 짜장면 잘하는 집,수원역,짜장면,수원역,짜장면,2,true,true,true,true
+tagger,p36,대전역 가까운 칼국수집 어디야,대전역,칼국수,대전역,칼국수,1,true,true,true,true
+tagger,p37,홍대입구역에서 걸어갈 만한 라멘집,홍대입구역,라멘,홍대입구역,라멘,2,true,true,true,true
+tagger,p38,광화문 근처 한정식 집 좀 알려주세요,광화문,한정식,광화문,한정식,1,true,true,true,true
+tagger,p39,얼큰한 국물,,얼큰한 국물,,얼큰한 국물,1,true,true,true,true
+tagger,p40,혼밥하기 좋은 곳,,혼밥,,혼밥,1,true,true,true,true
+tagger,p41,아이랑 가기 좋은 식당,,아이,,아이,1,true,true,true,true
+tagger,p42,비 오는 날 파전,,비 파전,,비 오는 날 파전,1,true,true,false,true
+tagger,p43,해장하기 좋은 곳,,해장,,해장,1,true,true,true,true
+tagger,p44,근처 국밥집 추천해줘,,국밥,,국밥,1,true,true,true,true
+tagger,p45,해운대 회,해운대,회,해운대,회,1,true,true,true,true
+tagger,p46,경복궁 근처 한식,경복궁,한식,경복궁,한식,1,true,true,true,true
+tagger,p47,제주 흑돼지,제주,흑돼지,제주,흑돼지,1,true,true,true,true
+tagger,p48,명동 칼국수,명동,칼국수,명동,칼국수,1,true,true,true,true
+tagger,p49,성심당,,성심당,,성심당,1,true,true,true,true
+tagger,p50,대전 성심당,대전,성심당,,성심당,1,false,true,true,true
+tagger,p51,장충동왕족발,,장충동왕족발,장충동왕족,발,2,false,true,false,false
+tagger,p52,명동교자,,명동교자,명동,교,2,false,true,false,false

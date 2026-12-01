@@ -1,29 +1,36 @@
 /**
- * 자연어 검색 v0: Claude 가 문장을 읽고 → 그걸로 의미 검색. 결정 일지 38번.
+ * 자연어 검색: 문장을 { 장소, 검색문 } 으로 나누고 → 그걸로 의미 검색. 결정 일지 38·48번.
  *
  * 가장 단순한 버전부터 (사용자 방침): 규칙·칩·분해를 미리 설계하지 않는다.
- *   1. Claude 가 문장을 { 장소, 검색문 } 으로 바꾼다
+ *   1. 문장을 { 장소, 검색문 } 으로 나눈다. 나누는 쪽은 PARSER 환경변수로 고른다 (결정 48번)
+ *        tagger (기본) = 태깅 모델 (AI, KoELECTRA-Small, 서버 안에서 2ms. tagger.ts)
+ *        claude        = Claude Haiku (AI, API 로 0.8초. 시험 정확도는 이쪽이 약간 높다: 94.2% 대 90.4%)
  *        장소   = 문장에 나온 지명·역·건물 (거리 계산은 의미 검색이 못 하므로 이것만 따로 받는다)
  *        검색문 = 음식·업종·분위기·조건의 핵심 낱말만, 사용자가 쓴 말 그대로 (다듬지 않는다. 결정 47번)
  *   2. 장소 → 좌표 (상가 건물 이름이 같은 곳. 못 찾으면 지금 지도 중심)
  *   3. 그 근처에서 검색문과 뜻이 가까운 가게 (bge-m3 의미 검색 + 근거 문장, vibe.ts)
  *      검색문이 비면("대전역"만 친 경우) 의미 검색을 하지 않고, 그 근처 인증 가게를 전부 가까운 순으로 (결정 41번)
- *   +  이름 검색: 친 글자가 이름에 들어간 가게 (규칙, 인증 없는 가게까지 86만 곳). Claude 와 동시에 돌린다 (결정 43번)
- *      Claude 는 '장충동왕족발'을 장소 '장충동' + '왕족발'로 자른다. 가게 이름은 AI 에 맡기지 않고 글자로 찾는다
+ *   +  이름 검색: 친 글자가 이름에 들어간 가게 (규칙, 인증 없는 가게까지 86만 곳). 문장 나누기와 동시에 돌린다 (결정 43번)
+ *      Claude 도 태깅 모델도 '장충동왕족발'을 장소 '장충동…' + 나머지로 자른다. 가게 이름은 AI 에 맡기지 않고 글자로 찾는다
  * 써보면서 문제가 보이면 그때 고친다.
  *
- * Claude 는 가게를 찾지 않는다 — 문장을 바꾸기만 하고, 가게는 언제나 DB 에서 나온다 (결정 9번).
+ * 모델은 가게를 찾지 않는다 — 문장을 나누기만 하고, 가게는 언제나 DB 에서 나온다 (결정 9번).
  */
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { pool } from "./db.js";
 import { type PlaceHit, type SearchHit, searchPlaces, searchStores } from "./search.js";
+import { tag } from "./tagger.js";
 import { searchVibe, type VibeHit } from "./vibe.js";
 
 // Haiku: 문장 하나를 두 칸으로 나누는 가벼운 일이라 가장 빠르고 싼 모델로 충분하다 (사용자 선택, Opus 의 1/40 가격).
 // 환경변수 CLAUDE_MODEL 로 바꿀 수 있다 (예: claude-opus-5-5)
 const MODEL = process.env.CLAUDE_MODEL ?? "claude-haiku-5-5";
+
+// 문장 나누기를 누가 하나 (결정 48번). 기본은 태깅 모델: 270배 빠르고 API 비용이 없다.
+// Claude 는 비교·되돌리기용으로 남겨 둔다 (PARSER=claude)
+const PARSER: "tagger" | "claude" = process.env.PARSER === "claude" ? "claude" : "tagger";
 
 // 키는 ANTHROPIC_API_KEY 환경변수에서 읽는다 (index.ts 가 프로젝트 루트의 .env 를 불러 둔다).
 // 처음 검색할 때 만든다 — import 는 index.ts 가 .env 를 읽기 전에 실행되므로, 여기서 바로 만들면 키를 못 찾는다
@@ -73,6 +80,7 @@ async function nearStores(lat: number, lon: number): Promise<VibeHit[]> {
 
 export interface AskResult {
   understood: Understood;
+  parser: "tagger" | "claude";      // 문장을 누가 나눴나 (화면에 보여준다)
   place: PlaceHit | null;           // 장소를 지도에서 찾았으면 그 위치
   placeFound: boolean;              // 장소를 말했는데 못 찾았으면 false (지도 중심 기준으로 찾았다는 뜻)
   nameHits: SearchHit[];            // 이름에 친 글자가 들어간 가게 (지도 중심에서 가까운 순). 문장이면 보통 비어 있다
@@ -80,7 +88,7 @@ export interface AskResult {
   center: { lat: number; lon: number };   // 실제로 찾은 기준점 (장소 또는 지도 중심). 화면이 범위 원을 그린다            // near = 장소만 쳐서 근처 전부, vibe = 검색문으로 의미 검색
   radius: number | null;
   hits: VibeHit[];
-  ms: { claude: number; search: number };
+  ms: { parse: number; search: number };   // 문장 나누기 / 검색에 걸린 시간
 }
 
 /**
@@ -105,9 +113,9 @@ export async function understand(text: string): Promise<{ understood: Understood
 
 export async function ask(text: string, lat: number, lon: number): Promise<AskResult> {
   const t0 = Date.now();
-  const byName = searchStores(text, lat, lon).catch((): SearchHit[] => []);   // 기다리지 않고 먼저 시작 (Claude 응답 1~2초 동안 끝난다)
-  const { understood } = await understand(text);
-  const claudeMs = Date.now() - t0;
+  const byName = searchStores(text, lat, lon).catch((): SearchHit[] => []);   // 기다리지 않고 먼저 시작 (Claude 면 응답 1~2초 동안 끝난다)
+  const understood = PARSER === "claude" ? (await understand(text)).understood : await tag(text);
+  const parseMs = Date.now() - t0;
 
   const t1 = Date.now();
   // 같은 이름의 장소가 여러 곳이면(은행동 = 시흥·대전·성남) 지금 보고 있는 지도에서 가장 가까운 곳
@@ -125,7 +133,7 @@ export async function ask(text: string, lat: number, lon: number): Promise<AskRe
     : await searchVibe({ q: understood.query, ...center, certs: [], cats: [] });
   const hits = found.filter((h) => !named.has(h.storeId));   // 이름 검색에 이미 나온 가게는 한 번만
   return {
-    understood, place, placeFound: !understood.place || place !== null, nameHits, mode: near ? "near" : "vibe", center, radius, hits,
-    ms: { claude: claudeMs, search: Date.now() - t1 },
+    understood, parser: PARSER, place, placeFound: !understood.place || place !== null, nameHits, mode: near ? "near" : "vibe", center, radius, hits,
+    ms: { parse: parseMs, search: Date.now() - t1 },
   };
 }

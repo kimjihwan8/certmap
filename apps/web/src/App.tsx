@@ -4,7 +4,7 @@
  * 사이드바에 보이는 것 (위에 있을수록 우선):
  *   1. 가게 상세    가게를 골랐을 때. '← 목록'으로 돌아간다
  *   2. 건물 목록    묶음 점(같은 건물 여러 곳)을 누르거나, 상세에서 '같은 건물의 다른 인증 가게'를 눌렀을 때
- *   3. 문장 검색    엔터를 쳤을 때. Claude 가 문장을 { 장소, 검색문 } 으로 읽고, 그 근처에서 의미 검색 (v0, 결정 38번)
+ *   3. 문장 검색    엔터를 쳤을 때. 모델이 문장을 { 장소, 검색문 } 으로 나누고, 그 근처에서 의미 검색 (결정 38·48번)
  *   4. 이름 검색    검색창에 글자를 치는 동안 (칩이 없을 때). 장소(📍)가 맨 위
  *   5. 근처 목록    그 밖의 모든 경우. 칩이 있으면 조건을 많이 만족한 순, 없으면 실린 목록이 많은 순
  */
@@ -37,7 +37,7 @@ export function App() {
   const [placeName, setPlaceName] = useState<string | null>(null);   // 장소를 골랐으면 그 이름 ('대전역 근처')
   const [navigated, setNavigated] = useState(false);   // 방향키로 목록을 골랐는지. 그때만 엔터 = 가게 열기
   const [asked, setAsked] = useState<{ text: string; result: AskResult; at: number } | null>(null);   // 마지막 문장 검색
-  const [asking, setAsking] = useState<string | null>(null);   // 문장 검색 중인 문장 (Claude 응답에 2~3초 걸린다)
+  const [asking, setAsking] = useState<string | null>(null);   // 문장 검색 중인 문장 (의미 검색까지 1초 안팎. Claude 로 나누면 2~3초)
   const [askHover, setAskHover] = useState<{ lat: number; lon: number } | null>(null);
   const map = useRef<MapLibre | null>(null);
 
@@ -110,7 +110,7 @@ export function App() {
     moveTo(p);
   }
 
-  // 엔터: Claude 가 문장을 읽고 그 근처에서 의미 검색 (v0). 가게는 언제나 DB 에서 나온다 (결정 9번)
+  // 엔터: 모델이 문장을 나누고 그 근처에서 의미 검색. 가게는 언제나 DB 에서 나온다 (결정 9번)
   async function runAsk(text: string) {
     setAsking(text);
     setAsked(null);
