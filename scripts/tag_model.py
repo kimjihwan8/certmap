@@ -11,6 +11,8 @@ Claude 나 작은 LLM 은 답을 한 글자씩 '써서' 만든다. 이 일은 �
 사용: uv run scripts/tag_model.py train          → data/processed/tagger/ (모델, 다시 만들 수 있어 올리지 않는다)
       uv run scripts/tag_model.py export         → data/processed/tagger/onnx/model.onnx (서비스용. Node 서버가 transformers.js 로 돌린다)
       uv run scripts/tag_model.py serve [--q8]   → http://127.0.0.1:8792/parse  (파이썬으로 잰 비교용. parse_bench.ts tagger-fp32)
+      뒤에 --base roberta-base 를 붙이면 더 큰 기본 모델로 (결정 50번). 폴더는 data/processed/tagger-roberta-base/
+      뒤에 --data v2 를 붙이면 늘린 학습 문장(tag_train_v2.csv, 결정 51번)으로. 폴더 이름 끝에 -v2
 
 학습 문장: data/labels/tag_train.csv (Claude 가 만든 592문장, apps/server/src/tag_data.ts). 시험 문제는 학습에 쓰지 않는다
 """
@@ -26,9 +28,17 @@ import torch
 from transformers import AutoModelForTokenClassification, AutoTokenizer, DataCollatorForTokenClassification
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
-TRAIN = os.path.join(ROOT, "data", "labels", "tag_train.csv")
-OUT = os.path.join(ROOT, "data", "processed", "tagger")
-BASE = "monologg/koelectra-small-v3-discriminator"
+# 기본 모델: 이름 → (Hugging Face 모델, 학습률, 저장 폴더). 서비스는 koelectra-small (결정 48번)
+# 큰 모델은 학습률을 낮춘다 — 이미 배운 것을 크게 흔들지 않게 (BERT 계열 파인튜닝의 흔한 값 5e-5)
+BASES = {
+    "koelectra-small": ("monologg/koelectra-small-v3-discriminator", 1e-4, "tagger"),        # 1,400만 매개변수
+    "roberta-base": ("klue/roberta-base", 5e-5, "tagger-roberta-base"),                      # 1.1억 매개변수
+}
+_name = sys.argv[sys.argv.index("--base") + 1] if "--base" in sys.argv else "koelectra-small"
+BASE, LR, _dir = BASES[_name]
+_data = sys.argv[sys.argv.index("--data") + 1] if "--data" in sys.argv else "v1"
+TRAIN = os.path.join(ROOT, "data", "labels", "tag_train.csv" if _data == "v1" else f"tag_train_{_data}.csv")
+OUT = os.path.join(ROOT, "data", "processed", _dir if _data == "v1" else f"{_dir}-{_data}")
 LABELS = ["O", "PLACE", "QUERY"]   # 버림 / 장소 / 검색어
 PORT = 8792
 
@@ -100,7 +110,7 @@ def train():
     model = AutoModelForTokenClassification.from_pretrained(
         BASE, num_labels=len(LABELS), id2label=dict(enumerate(LABELS)), label2id={l: i for i, l in enumerate(LABELS)})
     data = [encode(tok, r["text"], char_labels(r["text"], r["place"], r["query"]))[0] for r in tr]
-    opt = torch.optim.AdamW(model.parameters(), lr=1e-4)
+    opt = torch.optim.AdamW(model.parameters(), lr=LR)
     collate = DataCollatorForTokenClassification(tok)   # 길이를 맞추고 정답 칸은 -100 으로 채운다
 
     def exact(rs):
@@ -161,7 +171,7 @@ def serve(q8):
         def log_message(self, *args):
             pass
 
-    print(f"태깅 모델 {'q8' if q8 else 'fp32'} → http://127.0.0.1:{PORT}/parse", flush=True)
+    print(f"태깅 모델 {_name} 학습문장 {_data} {'q8' if q8 else 'fp32'} → http://127.0.0.1:{PORT}/parse", flush=True)
     HTTPServer(("127.0.0.1", PORT), Handler).serve_forever()
 
 

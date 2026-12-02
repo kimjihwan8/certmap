@@ -1,8 +1,9 @@
 /**
- * 문장 나누기 태깅 모델 (AI, KoELECTRA-Small): 낱말 조각마다 장소 / 검색어 / 버림 중 하나를 고른다. 결정 일지 47-3·48번.
+ * 문장 나누기 태깅 모델 (AI, klue/roberta-base): 낱말 조각마다 장소 / 검색어 / 버림 중 하나를 고른다. 결정 일지 47-3·48·52번.
  *
  * 글을 쓰지 않고 문장에서 글자를 골라내기만 한다 → 한 번 읽으면 끝나서 빠르고(문장당 수 ms), 문장에 없는 말은 낼 수 없다.
- * 학습·ONNX 내보내기는 scripts/tag_model.py (train → export). 모델 파일은 data/processed/tagger/ (다시 만들 수 있어 깃에 안 올린다)
+ * 학습·ONNX 내보내기는 scripts/tag_model.py (train → export, --base roberta-base --data v2).
+ * 모델 파일은 data/processed/tagger-roberta-base-v2/ (440MB. 다시 만들 수 있어 깃에 안 올린다)
  * 임베딩(packages/embed)과 같은 도구(transformers.js)로 서버 안에서 돈다. 키·비용이 없다.
  */
 import { AutoModelForTokenClassification, AutoTokenizer, env, Tensor } from "@huggingface/transformers";
@@ -12,7 +13,9 @@ import type { Understood } from "./ask.js";
 // transformers.js 는 '모델 폴더 위치 + 이름'으로 내 컴퓨터의 모델을 찾는다.
 // 임베딩 모델(Xenova/bge-m3)은 이 위치에 없으므로 전처럼 내려받은 캐시에서 불러온다
 env.localModelPath = join(import.meta.dirname, "..", "..", "..", "data", "processed");
-const NAME = "tagger";
+// 서비스 모델: roberta-base + 학습 문장 2,813개 (결정 52번). 새 19문장 78.9% (KoELECTRA 47.4%, Claude 57.9%).
+// 비교용으로 TAGGER_MODEL=tagger 를 주면 처음 KoELECTRA(54MB)로 돌아간다
+const NAME = process.env.TAGGER_MODEL ?? "tagger-roberta-base-v2";
 const LABELS = ["O", "PLACE", "QUERY"] as const;   // 버림 / 장소 / 검색어 (학습 때와 같은 순서)
 
 type Loaded = { tokenizer: Awaited<ReturnType<typeof AutoTokenizer.from_pretrained>>; model: Awaited<ReturnType<typeof AutoModelForTokenClassification.from_pretrained>> };
@@ -29,7 +32,7 @@ function load(): Promise<Loaded> {
       };
     } catch (err) {
       loaded = null;
-      throw new Error(`태깅 모델 파일이 없다 (${env.localModelPath}/${NAME}). uv run scripts/tag_model.py train → export 로 만든다`, { cause: err });
+      throw new Error(`태깅 모델 파일이 없다 (${env.localModelPath}/${NAME}). uv run scripts/tag_model.py train → export (--base roberta-base --data v2) 로 만든다`, { cause: err });
     }
   })();
   return loaded;

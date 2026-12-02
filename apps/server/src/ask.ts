@@ -1,10 +1,11 @@
 /**
- * 자연어 검색: 문장을 { 장소, 검색문 } 으로 나누고 → 그걸로 의미 검색. 결정 일지 38·48번.
+ * 자연어 검색: 문장을 { 장소, 검색문 } 으로 나누고 → 그걸로 의미 검색. 결정 일지 38·48·52번.
  *
  * 가장 단순한 버전부터 (사용자 방침): 규칙·칩·분해를 미리 설계하지 않는다.
- *   1. 문장을 { 장소, 검색문 } 으로 나눈다. 나누는 쪽은 PARSER 환경변수로 고른다 (결정 48번)
- *        tagger (기본) = 태깅 모델 (AI, KoELECTRA-Small, 서버 안에서 2ms. tagger.ts)
- *        claude        = Claude Haiku (AI, API 로 0.8초. 시험 정확도는 이쪽이 약간 높다: 94.2% 대 90.4%)
+ *   1. 문장을 { 장소, 검색문 } 으로 나눈다. 나누는 쪽은 PARSER 환경변수로 고른다 (결정 48·52번)
+ *        tagger (기본) = 태깅 모델 (AI, klue/roberta-base, 서버 안에서 5ms. tagger.ts)
+ *        claude        = Claude Haiku (AI, API 로 1~2초)
+ *      정확도: 52문제는 둘 다 94.2%, 새 19문장은 태깅 모델 78.9% 대 Claude 57.9%
  *        장소   = 문장에 나온 지명·역·건물 (거리 계산은 의미 검색이 못 하므로 이것만 따로 받는다)
  *        검색문 = 음식·업종·분위기·조건의 핵심 낱말만, 사용자가 쓴 말 그대로 (다듬지 않는다. 결정 47번)
  *   2. 장소 → 좌표 (상가 건물 이름이 같은 곳. 못 찾으면 지금 지도 중심)
@@ -28,7 +29,7 @@ import { searchVibe, type VibeHit } from "./vibe.js";
 // 환경변수 CLAUDE_MODEL 로 바꿀 수 있다 (예: claude-opus-5-5)
 const MODEL = process.env.CLAUDE_MODEL ?? "claude-haiku-5-5";
 
-// 문장 나누기를 누가 하나 (결정 48번). 기본은 태깅 모델: 270배 빠르고 API 비용이 없다.
+// 문장 나누기를 누가 하나 (결정 48·52번). 기본은 태깅 모델: 수백 배 빠르고 API 비용이 없고, 새 문장도 더 잘 맞혔다.
 // Claude 는 비교·되돌리기용으로 남겨 둔다 (PARSER=claude)
 const PARSER: "tagger" | "claude" = process.env.PARSER === "claude" ? "claude" : "tagger";
 

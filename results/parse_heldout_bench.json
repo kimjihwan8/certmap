@@ -1,0 +1,356 @@
+{
+  "tagger": {
+    "n": 19,
+    "place": 84.2,
+    "mode": 100,
+    "allStrict": 78.9,
+    "allLenient": 84.2,
+    "byCategory": {
+      "장소+음식": {
+        "n": 3,
+        "place": 66.7,
+        "mode": 100,
+        "allStrict": 66.7,
+        "allLenient": 66.7
+      },
+      "장소+조건": {
+        "n": 5,
+        "place": 100,
+        "mode": 100,
+        "allStrict": 100,
+        "allLenient": 100
+      },
+      "장소만": {
+        "n": 3,
+        "place": 100,
+        "mode": 100,
+        "allStrict": 100,
+        "allLenient": 100
+      },
+      "장소없음": {
+        "n": 3,
+        "place": 66.7,
+        "mode": 100,
+        "allStrict": 66.7,
+        "allLenient": 66.7
+      },
+      "군말": {
+        "n": 3,
+        "place": 66.7,
+        "mode": 100,
+        "allStrict": 33.3,
+        "allLenient": 66.7
+      },
+      "가게이름": {
+        "n": 2,
+        "place": 100,
+        "mode": 100,
+        "allStrict": 100,
+        "allLenient": 100
+      }
+    },
+    "msMedian": 5,
+    "msP90": 6,
+    "tokens": {
+      "input": 0,
+      "output": 0
+    },
+    "broken": 0,
+    "measuredAt": "2026-12-02"
+  },
+  "claude": {
+    "n": 19,
+    "place": 78.9,
+    "mode": 84.2,
+    "allStrict": 57.9,
+    "allLenient": 57.9,
+    "byCategory": {
+      "장소+음식": {
+        "n": 3,
+        "place": 66.7,
+        "mode": 100,
+        "allStrict": 66.7,
+        "allLenient": 66.7
+      },
+      "장소+조건": {
+        "n": 5,
+        "place": 100,
+        "mode": 100,
+        "allStrict": 80,
+        "allLenient": 80
+      },
+      "장소만": {
+        "n": 3,
+        "place": 100,
+        "mode": 66.7,
+        "allStrict": 66.7,
+        "allLenient": 66.7
+      },
+      "장소없음": {
+        "n": 3,
+        "place": 100,
+        "mode": 100,
+        "allStrict": 66.7,
+        "allLenient": 66.7
+      },
+      "군말": {
+        "n": 3,
+        "place": 66.7,
+        "mode": 100,
+        "allStrict": 33.3,
+        "allLenient": 33.3
+      },
+      "가게이름": {
+        "n": 2,
+        "place": 0,
+        "mode": 0,
+        "allStrict": 0,
+        "allLenient": 0
+      }
+    },
+    "msMedian": 1418,
+    "msP90": 1622,
+    "tokens": {
+      "input": 20803,
+      "output": 417
+    },
+    "broken": 0,
+    "measuredAt": "2026-12-01"
+  },
+  "tagger-roberta-base": {
+    "n": 19,
+    "place": 84.2,
+    "mode": 94.7,
+    "allStrict": 68.4,
+    "allLenient": 68.4,
+    "byCategory": {
+      "장소+음식": {
+        "n": 3,
+        "place": 66.7,
+        "mode": 100,
+        "allStrict": 66.7,
+        "allLenient": 66.7
+      },
+      "장소+조건": {
+        "n": 5,
+        "place": 100,
+        "mode": 100,
+        "allStrict": 80,
+        "allLenient": 80
+      },
+      "장소만": {
+        "n": 3,
+        "place": 100,
+        "mode": 66.7,
+        "allStrict": 66.7,
+        "allLenient": 66.7
+      },
+      "장소없음": {
+        "n": 3,
+        "place": 100,
+        "mode": 100,
+        "allStrict": 100,
+        "allLenient": 100
+      },
+      "군말": {
+        "n": 3,
+        "place": 66.7,
+        "mode": 100,
+        "allStrict": 33.3,
+        "allLenient": 33.3
+      },
+      "가게이름": {
+        "n": 2,
+        "place": 50,
+        "mode": 100,
+        "allStrict": 50,
+        "allLenient": 50
+      }
+    },
+    "msMedian": 13,
+    "msP90": 17,
+    "tokens": {
+      "input": 0,
+      "output": 0
+    },
+    "broken": 0,
+    "measuredAt": "2026-12-02"
+  },
+  "tagger-fp32": {
+    "n": 19,
+    "place": 57.9,
+    "mode": 78.9,
+    "allStrict": 47.4,
+    "allLenient": 47.4,
+    "byCategory": {
+      "장소+음식": {
+        "n": 3,
+        "place": 66.7,
+        "mode": 100,
+        "allStrict": 66.7,
+        "allLenient": 66.7
+      },
+      "장소+조건": {
+        "n": 5,
+        "place": 40,
+        "mode": 80,
+        "allStrict": 40,
+        "allLenient": 40
+      },
+      "장소만": {
+        "n": 3,
+        "place": 100,
+        "mode": 66.7,
+        "allStrict": 66.7,
+        "allLenient": 66.7
+      },
+      "장소없음": {
+        "n": 3,
+        "place": 33.3,
+        "mode": 100,
+        "allStrict": 33.3,
+        "allLenient": 33.3
+      },
+      "군말": {
+        "n": 3,
+        "place": 100,
+        "mode": 100,
+        "allStrict": 66.7,
+        "allLenient": 66.7
+      },
+      "가게이름": {
+        "n": 2,
+        "place": 0,
+        "mode": 0,
+        "allStrict": 0,
+        "allLenient": 0
+      }
+    },
+    "msMedian": 4,
+    "msP90": 8,
+    "tokens": {
+      "input": 0,
+      "output": 0
+    },
+    "broken": 0,
+    "measuredAt": "2026-12-02"
+  },
+  "tagger-v2": {
+    "n": 19,
+    "place": 78.9,
+    "mode": 100,
+    "allStrict": 63.2,
+    "allLenient": 68.4,
+    "byCategory": {
+      "장소+음식": {
+        "n": 3,
+        "place": 66.7,
+        "mode": 100,
+        "allStrict": 66.7,
+        "allLenient": 66.7
+      },
+      "장소+조건": {
+        "n": 5,
+        "place": 80,
+        "mode": 100,
+        "allStrict": 80,
+        "allLenient": 80
+      },
+      "장소만": {
+        "n": 3,
+        "place": 100,
+        "mode": 100,
+        "allStrict": 100,
+        "allLenient": 100
+      },
+      "장소없음": {
+        "n": 3,
+        "place": 66.7,
+        "mode": 100,
+        "allStrict": 0,
+        "allLenient": 0
+      },
+      "군말": {
+        "n": 3,
+        "place": 100,
+        "mode": 100,
+        "allStrict": 66.7,
+        "allLenient": 100
+      },
+      "가게이름": {
+        "n": 2,
+        "place": 50,
+        "mode": 100,
+        "allStrict": 50,
+        "allLenient": 50
+      }
+    },
+    "msMedian": 4,
+    "msP90": 5,
+    "tokens": {
+      "input": 0,
+      "output": 0
+    },
+    "broken": 0,
+    "measuredAt": "2026-12-02"
+  },
+  "tagger-roberta-base-v2": {
+    "n": 19,
+    "place": 84.2,
+    "mode": 100,
+    "allStrict": 78.9,
+    "allLenient": 84.2,
+    "byCategory": {
+      "장소+음식": {
+        "n": 3,
+        "place": 66.7,
+        "mode": 100,
+        "allStrict": 66.7,
+        "allLenient": 66.7
+      },
+      "장소+조건": {
+        "n": 5,
+        "place": 100,
+        "mode": 100,
+        "allStrict": 100,
+        "allLenient": 100
+      },
+      "장소만": {
+        "n": 3,
+        "place": 100,
+        "mode": 100,
+        "allStrict": 100,
+        "allLenient": 100
+      },
+      "장소없음": {
+        "n": 3,
+        "place": 66.7,
+        "mode": 100,
+        "allStrict": 66.7,
+        "allLenient": 66.7
+      },
+      "군말": {
+        "n": 3,
+        "place": 66.7,
+        "mode": 100,
+        "allStrict": 33.3,
+        "allLenient": 66.7
+      },
+      "가게이름": {
+        "n": 2,
+        "place": 100,
+        "mode": 100,
+        "allStrict": 100,
+        "allLenient": 100
+      }
+    },
+    "msMedian": 13,
+    "msP90": 16,
+    "tokens": {
+      "input": 0,
+      "output": 0
+    },
+    "broken": 0,
+    "measuredAt": "2026-12-02"
+  }
+}

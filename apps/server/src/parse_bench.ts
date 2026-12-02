@@ -9,6 +9,8 @@
  *       Claude 와 같은 프롬프트(SYSTEM)·같은 출력 모양(Understood)을 쓴다 — 모델만 바꿔 비교하려고
  *
  * 시험 문제: data/labels/parse_queries.csv (52문장, 정답 장소·검색문)
+ *   다른 시험지는 두 번째 인자로: parse_bench.ts tagger parse_heldout → data/labels/parse_heldout.csv
+ *   parse_heldout = 사용자가 직접 쓴 문장 (결정 49번). 위 52문장은 Claude 가 써서, 같은 Claude 가 만든 학습 문장과 말투가 비슷하다
  * 채점 (검색에 실제로 쓰이는 모양으로 비교한다):
  *   장소   공백을 빼고 같으면 맞음
  *   모드   검색문이 비었나가 정답과 같나 (비면 '근처 전부', 아니면 의미 검색 — 결과가 완전히 달라진다)
@@ -86,8 +88,11 @@ async function main() {
   const system = process.argv[2];
   if (!system) throw new Error("방법 이름을 줘야 한다: claude 또는 작은 모델 이름 (예: exaone-q8)");
   const parse = parserFor(system);
+  // 시험지 이름. 결과 파일도 시험지마다 따로 (parse_queries → parse_bench.json, parse_heldout → parse_heldout_bench.json)
+  const set = process.argv[3] ?? "parse_queries";
+  const out = set === "parse_queries" ? "parse" : set;
 
-  const items = (await readFile(join(ROOT, "data", "labels", "parse_queries.csv"), "utf8"))
+  const items = (await readFile(join(ROOT, "data", "labels", `${set}.csv`), "utf8"))
     .trim().split("\n").slice(1).map((line) => {
       const [id, category, text, place, query] = line.split(",");
       return { id, category, text, place, query };
@@ -132,13 +137,13 @@ async function main() {
     measuredAt: new Date().toISOString().slice(0, 10),
   };
 
-  const benchPath = join(ROOT, "results", "parse_bench.json");
+  const benchPath = join(ROOT, "results", `${out}_bench.json`);
   const bench = existsSync(benchPath) ? JSON.parse(await readFile(benchPath, "utf8")) : {};
   bench[system] = result;
   await writeFile(benchPath, JSON.stringify(bench, null, 2) + "\n");
 
   // 문장별 답: 다른 방법 줄은 그대로 두고 이 방법 줄만 바꾼다
-  const predPath = join(ROOT, "data", "labels", "parse_pred.csv");
+  const predPath = join(ROOT, "data", "labels", `${out}_pred.csv`);
   const head = "system,id,text,place,query,pred_place,pred_query,ms,place_ok,mode_ok,strict,lenient";
   const others = existsSync(predPath)
     ? (await readFile(predPath, "utf8")).trim().split("\n").slice(1).filter((l) => !l.startsWith(`${system},`))
