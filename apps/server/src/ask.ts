@@ -122,7 +122,10 @@ export async function ask(text: string, lat: number, lon: number): Promise<AskRe
   // 같은 이름의 장소가 여러 곳이면(은행동 = 시흥·대전·성남) 지금 보고 있는 지도에서 가장 가까운 곳
   const places = understood.place ? await searchPlaces(understood.place) : [];
   const far = (p: PlaceHit) => (p.lat - lat) ** 2 + ((p.lon - lon) * Math.cos((lat * Math.PI) / 180)) ** 2;
-  const place = places.sort((a, b) => far(a) - far(b))[0] ?? null;
+  // 다만 1등의 20%도 안 되는 작은 곳은 뺀다: 지점명·도로명으로 찾으면서(결정 53번) '홍대점'이 몇 곳뿐인 서대문구가
+  // 마포구(243곳)보다 지도 중심에 가깝다고 뽑혔다. '은행동'(512·200·168곳)처럼 진짜 여러 곳인 이름은 그대로 가까운 곳
+  const big = places.filter((p) => p.stores >= places[0]?.stores * 0.2);   // searchPlaces 는 가게 많은 순
+  const place = big.sort((a, b) => far(a) - far(b))[0] ?? null;
   const center = place ? { lat: place.lat, lon: place.lon } : { lat, lon };
   const near = understood.query.trim() === "";
   const nameHits = await byName;

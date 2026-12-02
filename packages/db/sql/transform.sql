@@ -115,6 +115,11 @@ CREATE INDEX stores_search_idx ON stores USING gin (search_text gin_trgm_ops);  
 CREATE INDEX stores_bldg_idx ON stores (replace(bldg_name, ' ', '')) WHERE bldg_name IS NOT NULL;  -- 장소 검색 ('대전역' = 건물 이름)
 -- 장소 검색 ('은행동' = 동 이름). '성수동1가'·'성수동2가'는 '성수동'으로 묶어 찾는다 (search.ts 와 같은 식이어야 색인을 쓴다)
 CREATE INDEX stores_dong_idx ON stores (regexp_replace(dong, '[0-9]+가$', '')) WHERE dong IS NOT NULL;
+-- 장소 검색에 더한 칸들 (결정 53번). 식이 search.ts 와 글자까지 같아야 색인을 쓴다 (없으면 87만 곳을 다 훑어 0.7ms → 165ms)
+CREATE INDEX stores_dong_raw_idx ON stores (dong) WHERE dong IS NOT NULL;                                -- '을지로3가'처럼 가까지 친 동
+CREATE INDEX stores_branch_idx ON stores (replace(branch, ' ', '')) WHERE branch IS NOT NULL;           -- '홍대' = 지점명 '홍대점'
+CREATE INDEX stores_road_idx ON stores (split_part(road_key, '|', 2)) WHERE road_key IS NOT NULL;      -- '동성로' = 도로명
+CREATE INDEX stores_sgg_idx ON stores (split_part(sgg, ' ', 1)) WHERE sgg IS NOT NULL;                 -- '강릉' = 강릉시
 
 -- 5. 다 옮겼으니 staging 을 지우고, 통계를 갱신한다 (Postgres 가 쿼리 계획을 잘 세우도록)
 DROP SCHEMA staging CASCADE;

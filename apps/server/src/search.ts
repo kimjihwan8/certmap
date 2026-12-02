@@ -64,11 +64,17 @@ export async function searchStores(q: string, lat: number, lon: number): Promise
 }
 
 /**
- * 장소 찾기: 상가의 건물 이름이나 동 이름이 검색어와 정확히 같은 곳. 결정 일지 11·41번.
- * 좌표는 그 건물·동에 있는 가게들의 평균. LLM 이나 지도 API 에 묻지 않고 우리 데이터에서 찾는다.
+ * 장소 찾기: 상가 가게 데이터에서 이름이 검색어와 정확히 같은 곳 (규칙). 결정 일지 11·41·53번.
+ * 좌표는 그렇게 찾은 가게들의 평균. LLM 이나 지도 API 에 묻지 않고 우리 데이터에서 찾는다.
+ * 어느 칸을 보나 (사용자 제안으로 3~5를 더했다. 결정 53번):
+ *   1. 건물 이름  '대전역' → 대전역 건물의 가게들
+ *   2. 법정동      '연남동', '성수동'(1가·2가를 묶어서), '을지로3가'(그대로)
+ *   3. 지점명      '홍대' → 지점명이 '홍대점'인 가게들. 가게들이 스스로 붙인 동네 이름이라 별칭('홍대', '서면')을 안다
+ *   4. 도로명      '동성로' → 동성로·동성로길 위의 가게들
+ *   5. 시군구      '강릉' → 강릉시 가게 전체
  * '정확히 같은' 이름만 쓰는 이유: '대전역'이 들어간 이름으로 찾으면 '서대전역코아루써밋' 같은 아파트가 섞인다.
- * 동 이름: 건물 이름만 보면 '연남동'처럼 같은 이름의 건물이 없는 동네를 못 찾는다. '성수동1가'·'2가'는 '성수동'으로 묶는다.
  * 같은 이름이 여러 곳이면(은행동 = 대전 중구, 성남 중원구) 가게가 많은 곳부터. 치는 동안 목록에 다 보여서 고를 수 있다.
+ * 모르는 것: 가게 데이터 어디에도 없는 별칭·관광지('황리단길')는 못 찾는다
  */
 export interface PlaceHit {
   name: string;
@@ -76,24 +82,27 @@ export interface PlaceHit {
   lat: number;
   lon: number;
   stores: number;            // 그 건물·동에 있는 가게 수 (같은 이름이 여러 곳이면 큰 곳 먼저)
+  how: "건물" | "동" | "지점명" | "도로명" | "시군구";   // 어느 칸에서 찾았나
 }
 
 export async function searchPlaces(q: string): Promise<PlaceHit[]> {
   const text = q.replace(/\s+/g, "");
   if (text.length < 2) return [];
+  // 칸마다 따로 찾아 합친다. 칸마다 색인이 있어서(transform.sql) 각각 1ms 안쪽이다.
+  // 한 번에 훑으며 CASE 로 고르면 색인을 못 써서 165ms 걸렸다
+  const part = (how: string, where: string, name = "$1") => `
+    SELECT ${name} AS name, concat_ws(' ', sido, sgg) AS sgg, avg(lat) AS lat, avg(lon) AS lon, count(*)::int AS stores, '${how}' AS how
+    FROM stores WHERE ${where} AND lat IS NOT NULL GROUP BY sido, sgg`;
   const { rows } = await pool.query(
-    `SELECT * FROM (
-       SELECT min(bldg_name) AS name, sgg, avg(lat) AS lat, avg(lon) AS lon, count(*)::int AS stores
-       FROM stores
-       WHERE replace(bldg_name, ' ', '') = $1 AND bldg_name IS NOT NULL AND lat IS NOT NULL
-       GROUP BY sido, sgg
-       UNION ALL
-       SELECT $1, concat_ws(' ', sido, sgg), avg(lat), avg(lon), count(*)::int
-       FROM stores
-       WHERE regexp_replace(dong, '[0-9]+가$', '') = $1 AND dong IS NOT NULL AND lat IS NOT NULL
-       GROUP BY sido, sgg
-     ) p ORDER BY stores DESC LIMIT 3`,
+    `SELECT * FROM (${[
+      part("건물", "replace(bldg_name, ' ', '') = $1 AND bldg_name IS NOT NULL", "min(bldg_name)"),
+      part("동", "regexp_replace(dong, '[0-9]+가$', '') = $1 AND dong IS NOT NULL"),
+      part("동", "dong = $1 AND dong IS NOT NULL AND dong ~ '[0-9]+가$'"),   // '을지로3가'처럼 가까지 친 것 (위와 겹치지 않게)
+      part("지점명", "replace(branch, ' ', '') IN ($1 || '점', $1) AND branch IS NOT NULL"),
+      part("도로명", "split_part(road_key, '|', 2) IN ($1, $1 || '로', $1 || '길') AND road_key IS NOT NULL"),
+      part("시군구", "split_part(sgg, ' ', 1) IN ($1 || '시', $1 || '군', $1 || '구') AND sgg IS NOT NULL"),
+    ].join(" UNION ALL ")}) p ORDER BY stores DESC LIMIT 3`,
     [text],
   );
-  return rows.map((r) => ({ name: r.name, sgg: r.sgg, lat: r.lat, lon: r.lon, stores: r.stores }));
+  return rows.map((r) => ({ name: r.name, sgg: r.sgg, lat: r.lat, lon: r.lon, stores: r.stores, how: r.how }));
 }
