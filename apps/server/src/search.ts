@@ -18,7 +18,6 @@ export interface SearchHit {
   lat: number;               // 사이드바 목록과 함께 지도에도 결과를 찍는다
   lon: number;
   certCount: number;         // 0 = 공공 인증 없음
-  lx: boolean;
   sources: string[];         // 실린 인증 원본 이름들
 }
 
@@ -39,7 +38,7 @@ export async function searchStores(q: string, lat: number, lon: number): Promise
     await client.query("BEGIN");
     await client.query(`SET LOCAL statement_timeout = ${TIMEOUT_MS}`);
     const { rows } = await client.query(
-      `SELECT store_id, name, branch, cat_small, sgg, lx, cert_count, lat, lon,
+      `SELECT store_id, name, branch, cat_small, sgg, cert_count, lat, lon,
               round(ST_Distance(geom, center))::int AS distance,
               array(SELECT DISTINCT source FROM certs ct WHERE ct.store_id = stores.store_id ORDER BY 1) AS sources
        FROM stores, (SELECT ST_MakePoint($3, $2)::geography AS center) c
@@ -51,7 +50,7 @@ export async function searchStores(q: string, lat: number, lon: number): Promise
     await client.query("COMMIT");
     return rows.map((r) => ({
       storeId: r.store_id, name: r.name, branch: r.branch, category: r.cat_small, sgg: r.sgg,
-      distance: r.distance, lat: r.lat, lon: r.lon, certCount: r.cert_count, lx: r.lx, sources: r.sources,
+      distance: r.distance, lat: r.lat, lon: r.lon, certCount: r.cert_count, sources: r.sources,
     }));
   } catch (err) {
     await client.query("ROLLBACK");

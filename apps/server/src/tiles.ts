@@ -21,14 +21,14 @@ const WORLD_ORIGIN = -20037508.342789244;    // 웹 메르카토르 좌표계의
 // buffer 64: 타일 경계에 걸친 점의 원이 잘려 보이지 않도록 경계 바깥 조금까지 포함한다.
 //
 // 같은 좌표의 가게는 점 하나로 묶는다 (결정 29번). 상가 좌표는 건물 단위라 인증 가게의 27%가 다른 가게와 좌표가 같다.
-//   DISTINCT ON (좌표): 좌표마다 한 줄만 남긴다. 실린 목록이 많은 가게가 대표가 된다 (LX 를 앞세우지 않는다, 결정 32번)
+//   DISTINCT ON (좌표): 좌표마다 한 줄만 남긴다. 실린 목록이 많은 가게가 대표가 된다 (특정 목록을 앞세우지 않는다, 결정 32번)
 //   count(*) OVER (좌표): 그 좌표에 겹친 가게 수 (n). 화면은 n > 1 이면 '대표 외 n-1곳' 으로 보여준다
 const STORES_SQL = `
   SELECT ST_AsMVT(t, 'stores', 4096, 'geom') AS tile FROM (
     SELECT ST_AsMVTGeom(g.geom_3857, b.env, 4096, 64, true) AS geom,
-           g.store_id AS id, g.name, g.cert_count, g.lx, g.n
+           g.store_id AS id, g.name, g.cert_count, g.n
     FROM (
-      SELECT DISTINCT ON (s.geom_3857) s.geom_3857, s.store_id, s.name, s.cert_count, s.lx,
+      SELECT DISTINCT ON (s.geom_3857) s.geom_3857, s.store_id, s.name, s.cert_count,
              (count(*) OVER (PARTITION BY s.geom_3857))::int AS n
       FROM stores s, (SELECT ST_TileEnvelope($1, $2, $3) AS env) e
       WHERE s.cert_count > 0 AND s.geom_3857 && ST_Expand(e.env, (ST_XMax(e.env) - ST_XMin(e.env)) * 64 / 4096)

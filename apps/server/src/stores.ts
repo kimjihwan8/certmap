@@ -26,7 +26,6 @@ export interface BuildingStore {
   category: string | null;
   floor: string | null;
   certCount: number;
-  lx: boolean;
   sources: string[];                // 붙은 인증 원본 이름들 ('모범음식점' …)
 }
 
@@ -79,7 +78,7 @@ export async function getStore(storeId: string): Promise<StoreDetail | null> {
 /** 이 가게와 같은 좌표(같은 건물)에 있는 인증 가게들. 실린 목록 수 → 이름 순. */
 export async function getBuilding(storeId: string): Promise<BuildingStore[]> {
   const { rows } = await pool.query(
-    `SELECT s.store_id, s.name, s.branch, s.cat_small, s.floor, s.cert_count, s.lx,
+    `SELECT s.store_id, s.name, s.branch, s.cat_small, s.floor, s.cert_count,
             array(SELECT DISTINCT source FROM certs c WHERE c.store_id = s.store_id ORDER BY 1) AS sources
      FROM stores s
      WHERE ${SAME_SPOT} AND s.cert_count > 0
@@ -88,6 +87,6 @@ export async function getBuilding(storeId: string): Promise<BuildingStore[]> {
   );
   return rows.map((r) => ({
     storeId: r.store_id, name: r.name, branch: r.branch, category: r.cat_small, floor: r.floor,
-    certCount: r.cert_count, lx: r.lx, sources: r.sources,
+    certCount: r.cert_count, sources: r.sources,
   }));
 }

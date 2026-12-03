@@ -130,8 +130,7 @@ async function printSummary(db: pg.ClientBase) {
            count(*) FILTER (WHERE baengnyeon) AS "백년가게",
            count(*) FILTER (WHERE tour)       AS "관광공사",
            count(*) FILTER (WHERE hygiene)    AS "식품안심업소",
-           count(*) FILTER (WHERE ansim)      AS "안심식당",
-           count(*) FILTER (WHERE lx)         AS "LX공사맛집"
+           count(*) FILTER (WHERE ansim)      AS "안심식당"
     FROM stores`);
   console.log("\n적재 완료");
   for (const [k, v] of Object.entries(rows[0])) console.log(`  ${k.padEnd(12)} ${Number(v).toLocaleString()}`);

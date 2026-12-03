@@ -4,7 +4,7 @@
  * 고른 조건(인증 종류·업종)을 지도 중심 근처의 인증 가게에서 찾는다.
  * 조건을 모두 만족하는 곳만 보여주지 않는다 — 착한가격이면서 백년가게인 곳은 대전에 3곳뿐이라 대부분 비어 버린다 (결정 9번).
  * 대신 정렬: 만족한 조건 수 → 실린 공공 목록 수 → 거리. 조건을 하나도 만족하지 않는 가게는 뺀다.
- * LX 추천을 따로 앞세우지 않는다 — 그러면 'LX 추천만 맛집'이 된다 (결정 32번, 사용자 지적). LX 는 7개 목록 중 하나로 센다.
+ * 특정 목록을 따로 앞세우지 않는다 — 전에 LX 추천을 앞세웠더니 'LX 추천만 맛집'이 됐다 (결정 32번). LX 는 54번에서 뺐다.
  *
  * 조건이 하나도 없으면 '이 근처 인증 가게'다: 실린 목록 수 → 거리 순. 처음 화면과 "맛집" 검색이 이걸 쓴다.
  *
@@ -18,7 +18,6 @@ export const CERT_SQL = {
   baengnyeon: "s.baengnyeon",
   mobum: "s.mobum",
   hygiene: "(s.hygiene OR s.ansim)",      // '위생' 칩 하나 = 식품안심업소 또는 안심식당
-  lx: "s.lx",
   tour: "s.tour",
 } as const;
 export type CertFilter = keyof typeof CERT_SQL;
@@ -39,7 +38,6 @@ export interface FindHit {
   lat: number;
   lon: number;
   certCount: number;
-  lx: boolean;
   matched: string[];        // 만족한 조건 ('good_price' … 또는 'category')
   sources: string[];        // 실린 인증 원본 이름들 ('모범음식점' …). 목록에 색 배지로 보여준다
 }
@@ -70,7 +68,7 @@ export async function findStores(p: {
     : "";
 
   const sql = `
-    SELECT s.store_id, s.name, s.branch, s.cat_small, s.sgg, s.lat, s.lon, s.cert_count, s.lx,
+    SELECT s.store_id, s.name, s.branch, s.cat_small, s.sgg, s.lat, s.lon, s.cert_count,
            s.good_price, s.baengnyeon, s.mobum, s.hygiene, s.ansim, s.tour,
            round(ST_Distance(s.geom, c.g))::int AS distance, (${score}) AS score,
            array(SELECT DISTINCT source FROM certs ct WHERE ct.store_id = s.store_id ORDER BY 1) AS sources
@@ -95,7 +93,7 @@ export async function findStores(p: {
       radius, conditions,
       hits: rows.map((r) => ({
         storeId: r.store_id, name: r.name, branch: r.branch, category: r.cat_small, sgg: r.sgg,
-        distance: r.distance, lat: r.lat, lon: r.lon, certCount: r.cert_count, lx: r.lx,
+        distance: r.distance, lat: r.lat, lon: r.lon, certCount: r.cert_count,
         matched: [
           ...p.certs.filter((c) => (c === "hygiene" ? r.hygiene || r.ansim : r[c])),
           ...(p.cats.length && p.cats.includes(r.cat_small) ? ["category"] : []),
