@@ -56,7 +56,6 @@ CREATE TABLE stores (
     tour        boolean NOT NULL DEFAULT false,   -- 관광공사
     hygiene     boolean NOT NULL DEFAULT false,   -- 식품안심업소
     ansim       boolean NOT NULL DEFAULT false,   -- 안심식당
-    lx          boolean NOT NULL DEFAULT false,   -- LX 공사맛집 (인증 아님, 추천)
     cert_count  smallint NOT NULL DEFAULT 0       -- 붙은 소스 종류 수 (같은 소스 2건은 1로 센다). 결정 10번 정렬 기준
 );
 

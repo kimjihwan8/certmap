@@ -2,7 +2,7 @@
 --
 -- staging 표는 CSV 머리줄의 열 이름 그대로다:
 --   staging.sangga      상가 277만 (prep_sangga.py)
---   staging.certs       인증 83,922 (prep_certs.py)
+--   staging.certs       인증 (prep_certs.py, 6종)
 --   staging.matches     1단계 판정 상세: 후보를 찾은 건물 키 (match_all.py)
 --   staging.cert_store  모든 인증의 최종 가게 번호 (match_stage2.py)
 --   staging.new_stores  상가에 없어 인증으로 만든 가게 (match_stage2.py)
@@ -58,7 +58,6 @@ UPDATE stores s SET
     tour       = '관광공사'     = ANY(a.sources),
     hygiene    = '식품안심업소' = ANY(a.sources),
     ansim      = '안심식당'     = ANY(a.sources),
-    lx         = 'LX공사맛집'   = ANY(a.sources),
     cert_count = cardinality(a.sources)
 FROM (SELECT store_id, array_agg(DISTINCT source) AS sources FROM certs GROUP BY store_id) a
 WHERE s.store_id = a.store_id;
@@ -84,7 +83,6 @@ WITH c AS (
            WHEN '관광공사'     THEN '한국관광공사가 소개한 음식점'
            WHEN '식품안심업소' THEN '위생 등급을 받은 곳'
            WHEN '안심식당'     THEN '덜어 먹기와 수저 위생을 지키는 곳'
-           WHEN 'LX공사맛집'   THEN 'LX 직원 추천 맛집'
            ELSE source END, ', ') AS sources,
          string_agg(DISTINCT food, ', ')   AS foods,
          string_agg(DISTINCT menu, ', ')   AS menus

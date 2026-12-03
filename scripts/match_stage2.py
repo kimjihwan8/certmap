@@ -28,7 +28,7 @@ PROCESSED = os.path.join(ROOT, "data", "processed")
 GEOCODE = os.path.join(PROCESSED, "geocode.csv")   # 지오코딩 결과 (브이월드·카카오). 없으면 그 좌표는 빈칸
 
 # 새 가게의 이름을 어느 인증에서 가져올지. 위에 있을수록 우선 — 공식 인증 원본의 상호를 먼저 쓴다.
-NAME_PRIORITY = ["모범음식점", "백년가게", "착한가격업소", "안심식당", "식품안심업소", "관광공사", "LX공사맛집"]
+NAME_PRIORITY = ["모범음식점", "백년가게", "착한가격업소", "안심식당", "식품안심업소", "관광공사"]
 
 NEW_COLS = ["store_id", "name", "branch", "name_norm", "food", "sido", "sgg", "road_key",
             "addr", "lat", "lon", "coord_source", "sources"]
