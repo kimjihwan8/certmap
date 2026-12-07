@@ -34,6 +34,7 @@ function toPattern(q: string): string {
 export async function searchStores(q: string, lat: number, lon: number): Promise<SearchHit[]> {
   if (q.replace(/\s+/g, "").length === 0) return [];
   const client = await pool.connect();
+  let broken: Error | undefined;   // ROLLBACK 까지 실패한 연결이면 풀에 돌려놓지 않고 버린다
   try {
     // 이 연결의 이번 트랜잭션에만 시간 제한을 건다 (다른 쿼리에는 영향 없음)
     await client.query("BEGIN");
@@ -54,12 +55,13 @@ export async function searchStores(q: string, lat: number, lon: number): Promise
       distance: r.distance, lat: r.lat, lon: r.lon, certCount: r.cert_count, sources: r.sources,
     }));
   } catch (err) {
-    await client.query("ROLLBACK");
+    // 연결이 끊겨 ROLLBACK 도 실패하면, 원래 오류를 가리지 않고 그 연결을 풀에 돌려놓지 않는다 (QA, 결정 65번)
+    await client.query("ROLLBACK").catch((e: Error) => { broken = e; });
     // 시간 초과(57014)면 오류 대신 빈 결과. 자동완성 하나 못 보여주는 것보다 화면이 멈추는 게 더 나쁘다
     if ((err as { code?: string }).code === "57014") return [];
     throw err;
   } finally {
-    client.release();
+    client.release(broken);
   }
 }
 

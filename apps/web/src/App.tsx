@@ -40,6 +40,7 @@ export function App() {
   const [asking, setAsking] = useState<string | null>(null);   // 문장 검색 중인 문장 (의미 검색까지 1초 안팎. Claude 로 나누면 2~3초)
   const [askHover, setAskHover] = useState<{ lat: number; lon: number } | null>(null);
   const map = useRef<MapLibre | null>(null);
+  const askSeq = useRef(0);   // 문장 검색 번호. 늦게 온 옛 응답이 새 화면을 덮지 않게 한다
 
   // 상세·건물 목록을 보는 동안에는 지도가 그 가게로 날아가도 목록을 다시 찾지 않는다
   // (목록으로 돌아왔을 때 순서가 바뀌어 있으면 헷갈린다)
@@ -55,8 +56,9 @@ export function App() {
     map.current = m;
     m.on("moveend", (e) => {
       if (browsing.current) return;
-      // 사용자가 직접 옮겼으면(originalEvent 가 있음) 더 이상 '대전역 근처'가 아니다
-      if (e.originalEvent) setPlaceName(null);
+      // 앱이 장소로 옮긴 게 아니면(드래그·내 위치·묶음 클릭) 더 이상 '대전역 근처'가 아니다.
+      // 전에는 드래그(originalEvent)만 봐서, 내 위치를 눌러도 '대전역 근처'가 남았다 (QA, 결정 65번)
+      if (!(e as { fromApp?: boolean }).fromApp) setPlaceName(null);
       const c = m.getCenter();
       setCenter({ lat: c.lat, lon: c.lng });
     });
@@ -65,7 +67,7 @@ export function App() {
   const chipsOn = certs.length > 0 || cats.length > 0;
   const askMode = asked !== null || asking !== null;
   const nameMode = query.trim() !== "" && !chipsOn && !askMode;
-  const { hits, places, loading: nameLoading } = useStoreSearch(nameMode ? query : "", getCenter);
+  const { hits, places, loading: nameLoading, failed: nameFailed } = useStoreSearch(nameMode ? query : "", getCenter);
   const find = useFind({ enabled: !nameMode, certs, cats, q: chipsOn ? query.trim() : "", center });
 
   // 실패해도 화면이 멈추지 않게, 불러오기는 전부 이 함수를 거친다
@@ -80,9 +82,11 @@ export function App() {
 
   async function openStore(id: string) {
     const s = await load(() => fetchStore(id));
-    if (s !== undefined) {
+    if (s === null) setError("지금은 없는 가게예요");   // 타일은 1시간 캐시라, 데이터를 다시 만든 직후에는 사라진 가게가 찍혀 있을 수 있다
+    if (s) {
       setStore(s);
       setHover(null);
+      setAskHover(null);
     }
   }
   async function openBuilding(id: string) {
@@ -103,20 +107,34 @@ export function App() {
   function moveTo(p: PlaceHit) {
     setPlaceName(p.name);
     setCenter({ lat: p.lat, lon: p.lon });
-    map.current?.flyTo({ center: [p.lon, p.lat], zoom: 15 });
+    map.current?.flyTo({ center: [p.lon, p.lat], zoom: 15 }, { fromApp: true });
   }
   function pickPlace(p: PlaceHit) {
     setQuery("");
+    resetNav();
     moveTo(p);
+  }
+  function resetNav() {
+    setActive(0);
+    setNavigated(false);
+  }
+  // 진행 중인 문장 검색을 버린다 (새로 치기·지우기·칩). 응답이 와도 화면에 안 올린다
+  function cancelAsk() {
+    askSeq.current++;
+    setAsking(null);
+    setAsked(null);
+    setAskHover(null);
   }
 
   // 엔터: 모델이 문장을 나누고 그 근처에서 의미 검색. 가게는 언제나 DB 에서 나온다 (결정 9번)
   async function runAsk(text: string) {
+    const id = ++askSeq.current;
     setAsking(text);
     setAsked(null);
     setStore(null);
     setBuilding(null);
     const r = await load(() => askQuery(text, getCenter().lat, getCenter().lon));
+    if (id !== askSeq.current) return;   // 기다리는 동안 지웠거나 다른 문장을 쳤다
     setAsking(null);
     if (!r) return;
     setAsked({ text, result: r, at: Date.now() });
@@ -129,21 +147,24 @@ export function App() {
     setBuilding(null);     // 검색을 시작하면 건물 목록 대신 검색 결과를 보여준다
     setStore(null);
     setActive(0);
-    setAsked(null);        // 새로 치기 시작하면 지난 문장 검색 결과를 지운다
+    setError(null);
+    cancelAsk();           // 새로 치기 시작하면 지난(또는 진행 중인) 문장 검색을 지운다
   }
   function clearAll() {
     setQuery("");
     setCerts([]);
     setCats([]);
     setPlaceName(null);
-    setAsked(null);
+    setError(null);
+    resetNav();
+    cancelAsk();
   }
   // 칩을 바꾸면 결과 목록으로 돌아간다
   useEffect(() => {
     setStore(null);
     setBuilding(null);
-    setActive(0);
-    setAsked(null);
+    resetNav();
+    cancelAsk();
   }, [certs, cats]);
 
   // 칩이 가리키는 인증 원본 (목록 배지를 진하게 칠할 것). 칩이 없으면 null
@@ -169,7 +190,10 @@ export function App() {
   }));
 
   function onKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
-    if (e.key === "Enter" && !(navigated && items.length)) {
+    // 한글을 조합하는 중의 엔터는 무시한다. 맥 크롬·사파리는 조합 끝 엔터를 두 번 보내서 문장 검색이 두 번 갔다 (QA, 결정 65번)
+    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+    // 문장 검색 화면에서는 방향키로 고를 목록이 없다 (items 는 화면에 안 보이는 근처 목록이다). 엔터는 늘 다시 검색
+    if (e.key === "Enter" && (askMode || !(navigated && items.length))) {
       if (query.trim()) runAsk(query.trim());
       e.preventDefault();
       return;
@@ -178,10 +202,12 @@ export function App() {
       clearAll();
       return;
     }
-    if (store || items.length === 0) return;
-    if (e.key === "ArrowDown") setActive((a) => (a + 1) % items.length);
-    else if (e.key === "ArrowUp") setActive((a) => (a - 1 + items.length) % items.length);
-    else if (e.key === "Enter") openStore(items[active].storeId);
+    if (askMode || store || items.length === 0) return;
+    // 아직 방향키를 안 눌렀으면(가리킨 줄이 안 보이는 상태) 첫 줄·마지막 줄부터. 전에는 첫 ↓가 둘째 줄로 갔다 (QA, 결정 65번)
+    if (e.key === "ArrowDown") setActive((a) => (navigated ? (a + 1) % items.length : 0));
+    else if (e.key === "ArrowUp") setActive((a) => (navigated ? (a - 1 + items.length) % items.length : items.length - 1));
+    // 방향키로 고른 뒤 목록이 짧아졌을 수 있다 (지도를 옮겨 다시 찾음). 마지막 줄을 넘지 않게
+    else if (e.key === "Enter") openStore(items[Math.min(active, items.length - 1)].storeId);
     else return;
     setNavigated(true);
     e.preventDefault();
@@ -191,16 +217,22 @@ export function App() {
   // 처음 화면의 '이 근처 인증 가게'는 따로 찍지 않는다 — 지도의 파란 점이 이미 그 가게들이다. 상세·건물 목록을 볼 때도 숨긴다
   const mapResults = useMemo(() => {
     if (building || store) return [];
-    const list = askMode ? [...(asked?.result.nameHits ?? []), ...(asked?.result.hits ?? [])] : nameMode || chipsOn ? rows : [];
+    // 문장 검색은 장소 근처 결과를 앞에 둔다. 지도는 맨 앞 결과 기준으로 맞추는데, 이름 결과가 앞이면
+    // '춘천역 닭갈비'에서 90km 떨어진 '춘천역닭갈비막국수'(당진)로 날아갔다 (QA, 결정 65번)
+    const list = askMode ? [...(asked?.result.hits ?? []), ...(asked?.result.nameHits ?? [])] : nameMode || chipsOn ? rows : [];
     return list.map((r) => ({ storeId: r.storeId, name: r.name, lat: r.lat, lon: r.lon }));
   }, [building, store, rows, askMode, asked, nameMode, chipsOn]);
   // 문장 검색 범위 원과 지도 맞추기 (새 문장마다 한 번)
-  const area = asked && !store && !building ? { ...asked.result.center, radius: asked.result.radius ?? 0 } : null;
+  // useMemo: 렌더링마다 새 객체면 지도가 결과 층을 매번 다시 그린다 (목록에 마우스만 올려도)
+  const area = useMemo(
+    () => (asked && !store && !building ? { ...asked.result.center, radius: asked.result.radius ?? 0 } : null),
+    [asked, store, building],
+  );
   const fitKey = asked ? `${asked.text}@${asked.at}` : null;
   const hovered = hover !== null && !building && !store ? rows[hover] : undefined;
   const highlight = useMemo(
-    () => (askHover && !store ? askHover : hovered ? { lat: hovered.lat, lon: hovered.lon } : null),
-    [hovered, askHover, store],
+    () => (askHover && askMode && !store ? askHover : hovered ? { lat: hovered.lat, lon: hovered.lon } : null),
+    [hovered, askHover, askMode, store],
   );
   // 같은 가게를 다시 그려도 지도가 또 날아가지 않도록, 가게가 바뀔 때만 새 객체를 만든다
   const selected = useMemo(
@@ -213,7 +245,7 @@ export function App() {
   function nearbyHead(): { title: string; sub: string } {
     const r = find.result;
     const where = placeName ? `${placeName} 근처` : "이 근처";
-    if (!r) return { title: find.loading ? "찾는 중…" : where, sub: "" };
+    if (!r) return { title: find.loading ? "찾는 중…" : find.failed ? "목록을 불러오지 못했어요" : where, sub: "" };
     const range = `${formatDistance(r.radius)} 안`;
     if (r.hits.length === 0) return { title: `${where}에 조건에 맞는 곳이 없어요`, sub: range };
     if (r.conditions === 0) return { title: `${where} 인증 가게`, sub: range };
@@ -288,7 +320,7 @@ export function App() {
               )}
               <div className="list-head">
                 <div>
-                  <div className="title">{nameLoading ? "찾는 중…" : items.length ? `가게 ${items.length}곳` : "이 근처에서 가게를 찾지 못했어요"}</div>
+                  <div className="title">{nameLoading ? "찾는 중…" : nameFailed ? "검색하지 못했어요. 잠시 뒤 다시 해 보세요" : items.length ? `가게 ${items.length}곳` : "이름에 이 글자가 든 가게가 없어요"}</div>
                 </div>
               </div>
               <StoreList items={items} active={navigated ? active : -1} hitSources={null} onPick={(it) => openStore(it.storeId)} onHover={setHover} />
