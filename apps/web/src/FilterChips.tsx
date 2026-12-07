@@ -15,10 +15,11 @@ export function FilterChips({ certs, cats, onCerts, onCats }: {
 }) {
   const [open, setOpen] = useState(false);              // 업종 목록 펼침
   const [categories, setCategories] = useState<{ name: string; count: number }[]>([]);
+  const [failed, setFailed] = useState(false);          // 못 받았으면 '다시 시도'. 전에는 '불러오는 중…'에서 멈췄다 (QA, 결정 65번)
 
   useEffect(() => {
-    if (open && categories.length === 0) fetchCategories().then(setCategories).catch(() => {});
-  }, [open, categories.length]);
+    if (open && categories.length === 0 && !failed) fetchCategories().then(setCategories).catch(() => setFailed(true));
+  }, [open, categories.length, failed]);
 
   const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
   const any = certs.length > 0 || cats.length > 0;
@@ -49,7 +50,9 @@ export function FilterChips({ certs, cats, onCerts, onCats }: {
       </div>
       {open && (
         <div className="category-panel">
-          {categories.length === 0 && <p className="muted">불러오는 중…</p>}
+          {categories.length === 0 && (failed
+            ? <p className="muted">업종 목록을 못 불러왔어요 <button className="link" onClick={() => setFailed(false)}>다시 시도</button></p>
+            : <p className="muted">불러오는 중…</p>)}
           <div className="category-grid">
             {categories.map((c) => (
               <label key={c.name} className={cats.includes(c.name) ? "on" : ""}>

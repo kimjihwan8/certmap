@@ -17,6 +17,7 @@ export function useFind(p: {
 }) {
   const [result, setResult] = useState<FindResult | null>(null);
   const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);   // 서버 오류. 화면이 '결과 없음'과 구별해서 보여준다 (QA, 결정 65번)
   const latest = useRef(0);
   // 배열은 렌더링마다 새로 만들어지므로, 내용이 같으면 다시 찾지 않도록 글자로 바꿔 비교한다
   const key = JSON.stringify([p.enabled, p.certs, p.cats, p.q, p.center]);
@@ -28,13 +29,21 @@ export function useFind(p: {
       return;
     }
     setLoading(true);
+    // 번호는 기다리기 전에 매긴다. 타이머 안에서 매기면, 기다리는 동안 도착한 옛 응답이 받아들여지고
+    // '찾는 중…'이 일찍 꺼졌다 (QA, 결정 65번)
+    const id = ++latest.current;
     const timer = setTimeout(async () => {
-      const id = ++latest.current;
       try {
         const r = await findStores({ ...p.center, certs: p.certs, cats: p.cats, q: p.q });
-        if (id === latest.current) setResult(r);
+        if (id === latest.current) {
+          setResult(r);
+          setFailed(false);
+        }
       } catch {
-        if (id === latest.current) setResult(null);
+        if (id === latest.current) {
+          setResult(null);
+          setFailed(true);
+        }
       } finally {
         if (id === latest.current) setLoading(false);
       }
@@ -43,5 +52,5 @@ export function useFind(p: {
     // key 가 p 의 내용 전체를 담고 있다
   }, [key]);
 
-  return { result, loading };
+  return { result, loading, failed };
 }

@@ -13,6 +13,7 @@ export function useStoreSearch(query: string, getCenter: () => { lat: number; lo
   const [hits, setHits] = useState<SearchHit[]>([]);
   const [places, setPlaces] = useState<PlaceHit[]>([]);
   const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);   // 서버 오류 ('찾지 못했어요'와 구별)
   const latest = useRef(0);
 
   useEffect(() => {
@@ -25,19 +26,21 @@ export function useStoreSearch(query: string, getCenter: () => { lat: number; lo
       return;
     }
     setLoading(true);
+    const id = ++latest.current;   // 기다리기 전에 매긴다 (useFind 와 같은 이유)
     const timer = setTimeout(async () => {
-      const id = ++latest.current;
       const { lat, lon } = getCenter();      // 검색하는 순간의 지도 중심에서 가까운 순
       try {
         const result = await searchStores(text, lat, lon);
         if (id === latest.current) {
           setHits(result.stores);
           setPlaces(result.places);
+          setFailed(false);
         }
       } catch {
         if (id === latest.current) {
           setHits([]);
           setPlaces([]);
+          setFailed(true);
         }
       } finally {
         if (id === latest.current) setLoading(false);
@@ -46,5 +49,5 @@ export function useStoreSearch(query: string, getCenter: () => { lat: number; lo
     return () => clearTimeout(timer);
   }, [query, getCenter]);
 
-  return { hits, places, loading };
+  return { hits, places, loading, failed };
 }

@@ -78,6 +78,7 @@ export async function findStores(p: {
     LIMIT ${LIMIT}`;
 
   const client = await pool.connect();
+  let broken: Error | undefined;   // ROLLBACK 까지 실패한 연결이면 풀에 돌려놓지 않고 버린다
   try {
     await client.query("BEGIN");
     await client.query(`SET LOCAL statement_timeout = ${TIMEOUT_MS}`);
@@ -102,10 +103,11 @@ export async function findStores(p: {
       })),
     };
   } catch (err) {
-    await client.query("ROLLBACK");
+    // 연결이 끊겨 ROLLBACK 도 실패하면, 원래 오류를 가리지 않고 그 연결을 풀에 돌려놓지 않는다 (QA, 결정 65번)
+    await client.query("ROLLBACK").catch((e: Error) => { broken = e; });
     throw err;
   } finally {
-    client.release();
+    client.release(broken);
   }
 }
 

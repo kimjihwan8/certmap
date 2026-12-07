@@ -84,7 +84,7 @@ export interface AskResult {
   parser: "tagger" | "claude";      // 문장을 누가 나눴나 (화면에 보여준다)
   place: PlaceHit | null;           // 장소를 지도에서 찾았으면 그 위치
   placeFound: boolean;              // 장소를 말했는데 못 찾았으면 false (지도 중심 기준으로 찾았다는 뜻)
-  nameHits: SearchHit[];            // 이름에 친 글자가 들어간 가게 (지도 중심에서 가까운 순). 문장이면 보통 비어 있다
+  nameHits: SearchHit[];            // 이름에 친 글자가 들어간 가게 (장소를 찾았으면 그 장소, 아니면 지도 중심에서 가까운 순). 문장이면 보통 비어 있다
   mode: "near" | "vibe";
   center: { lat: number; lon: number };   // 실제로 찾은 기준점 (장소 또는 지도 중심). 화면이 범위 원을 그린다            // near = 장소만 쳐서 근처 전부, vibe = 검색문으로 의미 검색
   radius: number | null;
@@ -128,12 +128,15 @@ export async function ask(text: string, lat: number, lon: number): Promise<AskRe
   const place = big.sort((a, b) => far(a) - far(b))[0] ?? null;
   const center = place ? { lat: place.lat, lon: place.lon } : { lat, lon };
   const near = understood.query.trim() === "";
-  const nameHits = await byName;
+  // 이름 결과도 장소를 찾았으면 그 장소에서 가까운 순으로 다시 찾는다. 지도 중심 기준이면 춘천을 보다가 '대전역'을 쳤을 때
+  // 서대전역점이 '91km'로 나왔다 (화면에서 '지도 중심에서'라는 말을 뺀 뒤 더 헷갈렸다, QA, 결정 65번). 두 글자 색인이라 금방 끝난다
+  const nameHits = place ? await searchStores(text, place.lat, place.lon).catch((): SearchHit[] => []) : await byName;
   const named = new Set(nameHits.map((h) => h.storeId));
-  // 근처 전부는 장소를 실제로 찾았을 때만. '성심당'처럼 장소로 읽었지만 없는 이름이면, 지도 중심 근처 수백 곳은 엉뚱하다
-  // (그런 이름은 보통 가게 이름이라 이름 검색 쪽에 나온다)
+  // 근처 전부는 장소를 찾았거나, 장소를 아예 안 말했을 때('맛집 추천해줘' → 장소·검색문 둘 다 없음 → 지도 중심 근처).
+  // '성심당'처럼 장소로 읽었지만 없는 이름이면, 지도 중심 근처 수백 곳은 엉뚱하다 (그런 이름은 보통 가게 이름이라 이름 검색 쪽에 나온다).
+  // 전에는 장소를 안 말한 경우도 빈 결과에 '그런 장소를 찾지 못했어요'가 떴다 (QA, 결정 65번)
   const { radius, hits: found } = near
-    ? place ? { radius: NEAR_RADIUS, hits: await nearStores(center.lat, center.lon) } : { radius: null, hits: [] }
+    ? place || !understood.place ? { radius: NEAR_RADIUS, hits: await nearStores(center.lat, center.lon) } : { radius: null, hits: [] }
     : await searchVibe({ q: understood.query, ...center, certs: [], cats: [] });
   const hits = found.filter((h) => !named.has(h.storeId));   // 이름 검색에 이미 나온 가게는 한 번만
   return {

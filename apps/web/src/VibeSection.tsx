@@ -35,8 +35,10 @@ export function VibeSection({ text, result, onPick, onHover }: {
   const place = result.place ? result.place.name : u.place ? `${u.place}(못 찾아 지도 중심)` : "지도 중심";
   const where = result.radius ? `${formatDistance(result.radius)} 안` : "전국";
   const n = result.hits.length.toLocaleString();
-  const title = result.mode === "near" ? `${place} 근처 인증 가게 ${n}곳` : `${place} 근처 “${u.query}” ${n}곳`;
-  const sub = `${where} · ${((result.ms.parse + result.ms.search) / 1000).toFixed(1)}초`;
+  // 아무것도 못 찾았으면 친 문장만 제목으로. 전에는 'ㅁㄴㅇㄹ'에 '지도 중심 근처 인증 가게 0곳 · 전국'이 떠서 앞뒤가 안 맞았다 (QA, 결정 65번)
+  const none = result.hits.length === 0;
+  const title = none ? `“${text}”` : result.mode === "near" ? `${place} 근처 인증 가게 ${n}곳` : `${place} 근처 “${u.query}” ${n}곳`;
+  const sub = none ? "" : `${where} · ${((result.ms.parse + result.ms.search) / 1000).toFixed(1)}초`;
   const items: ListItem[] = result.hits.map((h) => ({
     storeId: h.storeId, name: h.name, branch: h.branch, category: h.category, place: h.sgg,
     distance: h.distance, sources: h.sources, why: h.why,
@@ -69,10 +71,10 @@ export function VibeSection({ text, result, onPick, onHover }: {
       <div className="list-head ask-head">
         <div>
           <div className="title">{title}</div>
-          <div className="sub">{sub}</div>
+          {sub && <div className="sub">{sub}</div>}
         </div>
       </div>
-      {result.hits.length === 0 && <p className="muted empty">{result.mode === "near" ? "그런 장소를 찾지 못했어요" : "비슷한 가게를 찾지 못했어요. 다른 말로 찾아보세요"}</p>}
+      {result.hits.length === 0 && <p className="muted empty">{result.mode === "near" && u.place ? "그런 장소를 찾지 못했어요" : "찾지 못했어요. 다른 말로 찾아보세요"}</p>}
       <StoreList items={items} active={-1} hitSources={null} onPick={(it) => onPick(it.storeId)}
         onHover={(i) => onHover(i === null ? null : { lat: result.hits[i].lat, lon: result.hits[i].lon })} />
       </>}

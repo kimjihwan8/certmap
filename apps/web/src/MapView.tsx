@@ -83,6 +83,10 @@ export function MapView({ onSelect, onReady, selected, results, highlight, area,
     });
     // 결과가 있으면 바탕(다른 인증 가게)을 흐리게, 가게 이름은 숨긴다
     const focus = latest.current.results.length > 0;
+    // 묶음은 투명하게가 아니라 아예 끈다. 투명한 원도 클릭을 받아서, 빈 곳을 누르면 지도가 확대됐다 (QA, 결정 65번)
+    for (const id of ["clusters", "cluster-count"]) {
+      if (map?.getLayer(id)) map.setLayoutProperty(id, "visibility", focus ? "none" : "visible");
+    }
     for (const [id, prop, full] of BASE_LAYERS) {
       // 묶음(큰 파란 원)은 결과 묶음(빨간 원)과 헷갈려서 아예 숨기고, 가게 점만 흐리게 남긴다
       const dimmed = id === "stores" && prop === "circle-opacity" ? full * 0.3 : 0;
@@ -105,7 +109,8 @@ export function MapView({ onSelect, onReady, selected, results, highlight, area,
     const map = new MapLibre({ container: container.current!, style: THEME.basemap, attributionControl: { compact: true }, ...START });
     mapRef.current = map;
     const wide = matchMedia(WIDE);
-    const pad = () => map.setPadding({ top: 0, right: 0, bottom: 0, left: wide.matches ? SIDEBAR_SPACE : 0 });
+    // fromApp: App 이 '사용자가 옮긴 게 아니다'로 알아본다 (장소 이름을 지우지 않게)
+    const pad = () => map.setPadding({ top: 0, right: 0, bottom: 0, left: wide.matches ? SIDEBAR_SPACE : 0 }, { fromApp: true });
     pad();
     wide.addEventListener("change", pad);
     onReady(map);
@@ -222,6 +227,9 @@ export function MapView({ onSelect, onReady, selected, results, highlight, area,
     });
 
     map.on("click", "stores", (e) => {
+      // 결과 점이 같은 자리 파란 점 위에 있으면 두 층이 같이 클릭을 받는다. 결과 쪽만 처리한다
+      // (전에는 건물 목록과 가게 상세가 동시에 열리려다 늦게 온 쪽이 이겼다, QA, 결정 65번)
+      if (map.queryRenderedFeatures(e.point, { layers: ["results", "result-clusters"] }).length) return;
       const p = e.features?.[0]?.properties;
       if (p && typeof p.id === "string") select.current(p.id, Number(p.n ?? 1));
     });
@@ -262,7 +270,7 @@ export function MapView({ onSelect, onReady, selected, results, highlight, area,
     if (pts.length === 0 && area) pts.push(...circle(area.lat, area.lon, area.radius).coordinates[0] as [number, number][]);
     if (pts.length === 0) return;
     const lons = pts.map((p) => p[0]), lats = pts.map((p) => p[1]);
-    map.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding: 48, maxZoom: 16 });
+    map.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding: 48, maxZoom: 16 }, { fromApp: true });
   }, [fitKey]);   // 결과가 같은 검색에서 바뀌지는 않으므로 fitKey 만 본다
 
   // 가게를 고르면 그 자리로 이동하고, 핀 아래에 그 가게 이름을 붙인다.
