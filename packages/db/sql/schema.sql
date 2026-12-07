@@ -10,7 +10,7 @@
 
 CREATE EXTENSION IF NOT EXISTS postgis;   -- 위치: 좌표 자료형, 반경 검색, 공간 색인
 CREATE EXTENSION IF NOT EXISTS vector;    -- 의미 검색: 임베딩 자료형 (5단계에서 열 추가)
-CREATE EXTENSION IF NOT EXISTS pg_trgm;   -- 상호 검색: 글자 3개 묶음(trigram) 색인. 결정 28번
+CREATE EXTENSION IF NOT EXISTS pg_bigm;   -- 상호 검색: 글자 2개 묶음(bigram) 색인. 결정 57번 (pg_trgm 은 '국밥' 같은 두 글자를 못 찾았다)
 
 DROP TABLE IF EXISTS store_texts;
 DROP TABLE IF EXISTS tour_details;
