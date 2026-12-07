@@ -1,0 +1,17 @@
+# 지도 그리기 방식 비교 (인증 가게 7.5만 곳, 배경 지도 없음, 크롬 1280×800, 3번 중앙값)
+
+다 그려질 때까지 = 지도가 준비된 뒤(코드 받기 끝)부터 점이 다 그려질 때까지. 페이지 코드를 받는 시간은 세 방식이 같아서 뺐다
+
+네트워크    화면        방식           다 그려질 때까지      받은 데이터    요청 수   움직일 때 fps
+제한 없음   korea     tiles           0.29초         4KB      12         120
+제한 없음   korea     geojson         0.46초      12.4MB       1         120
+제한 없음   korea     markers         6.68초      12.4MB       1           0
+제한 없음   daejeon   tiles           0.07초        40KB      12         120
+제한 없음   daejeon   geojson         0.32초      12.4MB       1         120
+제한 없음   daejeon   markers         4.09초      12.4MB       1           2
+10Mbps  korea     tiles           4.06초         4KB      12         120
+10Mbps  korea     geojson        14.14초      12.4MB       1         120
+10Mbps  korea     markers        20.61초      12.4MB       1           0
+10Mbps  daejeon   tiles           3.87초        40KB      12         120
+10Mbps  daejeon   geojson        14.03초      12.4MB       1         120
+10Mbps  daejeon   markers        17.75초      12.4MB       1           2
