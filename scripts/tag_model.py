@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["torch", "transformers", "onnx"]
+# dependencies = ["torch", "transformers", "onnx", "onnxruntime"]
 # ///
 """문장 나누기 태깅 모델: 낱말 조각마다 장소 / 검색어 / 버림 중 하나를 고른다. 결정 일지 47-3번.
 
@@ -190,5 +190,16 @@ def export():
     print(f"{path}  {os.path.getsize(path) / 1e6:.0f}MB")
 
 
+def quantize():
+    """ONNX 모델을 int8 로 (결정 61번). 47-3번은 작은 KoELECTRA(56MB)로만 재서 '필요 없다'고 했는데,
+    roberta-base 는 440MB 라 다시 잰다. transformers.js 는 dtype 'q8' 일 때 model_quantized.onnx 를 찾는다"""
+    from onnxruntime.quantization import QuantType, quantize_dynamic
+    src = os.path.join(OUT, "onnx", "model.onnx")
+    dst = os.path.join(OUT, "onnx", "model_quantized.onnx")
+    # 동적 양자화: 가중치만 미리 int8 로 바꾸고, 계산 중간값은 문장마다 그때그때 바꾼다 (학습 다시 안 함)
+    quantize_dynamic(src, dst, weight_type=QuantType.QInt8)
+    print(f"{dst}  {os.path.getsize(src) / 1e6:.0f}MB → {os.path.getsize(dst) / 1e6:.0f}MB")
+
+
 if __name__ == "__main__":
-    {"train": train, "export": export, "serve": lambda: serve("--q8" in sys.argv)}[sys.argv[1]]()
+    {"train": train, "export": export, "quantize": quantize, "serve": lambda: serve("--q8" in sys.argv)}[sys.argv[1]]()

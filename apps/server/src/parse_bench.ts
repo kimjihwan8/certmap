@@ -4,6 +4,7 @@
  * 사용: pnpm --filter @restaurant-map/server exec tsx src/parse_bench.ts claude
  *       pnpm --filter @restaurant-map/server exec tsx src/parse_bench.ts exaone-q8   (작은 모델: 이름은 결과에 붙일 이름)
  *       pnpm --filter @restaurant-map/server exec tsx src/parse_bench.ts tagger     (태깅 모델, 서비스와 같은 코드)
+ *       TAGGER_DTYPE=q8 pnpm --filter @restaurant-map/server exec tsx src/parse_bench.ts tagger@q8   (같은 코드, int8 판. 결정 61번)
  *       pnpm --filter @restaurant-map/server exec tsx src/parse_bench.ts tagger-q8  (tagger- 로 시작하면 파이썬 태깅 모델 서버)
  *       작은 모델은 llama.cpp 서버(llama-server)를 먼저 띄워 둔다. LLAMA_URL 기본값 http://127.0.0.1:8791
  *       Claude 와 같은 프롬프트(SYSTEM)·같은 출력 모양(Understood)을 쓴다 — 모델만 바꿔 비교하려고
@@ -74,7 +75,7 @@ const tagger: Parser = async (text) => {
 };
 const parserFor = (system: string): Parser =>
   system === "claude" ? understand
-  : system === "tagger" ? async (text) => ({ understood: await tag(text) })
+  : system === "tagger" || system.startsWith("tagger@") ? async (text) => ({ understood: await tag(text) })
   : system.startsWith("tagger-") ? tagger
   : llama;
 
