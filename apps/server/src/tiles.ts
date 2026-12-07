@@ -6,7 +6,7 @@
  *   z >  GRID_MAX_ZOOM  'stores' 층:   가게 점. 같은 좌표(같은 건물)의 가게는 점 하나 + 개수(n)
  *
  * 측정 (대전역 타일, results/tiles.txt 참고):
- *   z7  하나하나 2.6MB·106ms → 격자 11KB·32ms
+ *   z7  하나하나 2.6MB·106ms → 8×8 격자 1.3KB (처음 32×32 격자는 11KB 였지만 원이 겹쳤다)
  *   z12 하나하나 103KB → 아직 무거워서 z12 까지 격자, z13 부터 하나하나
  */
 import { pool } from "./db.js";
@@ -23,7 +23,7 @@ const WORLD_ORIGIN = -20037508.342789244;    // 웹 메르카토르 좌표계의
 // 같은 좌표의 가게는 점 하나로 묶는다 (결정 29번). 상가 좌표는 건물 단위라 인증 가게의 27%가 다른 가게와 좌표가 같다.
 //   DISTINCT ON (좌표): 좌표마다 한 줄만 남긴다. 실린 목록이 많은 가게가 대표가 된다 (특정 목록을 앞세우지 않는다, 결정 32번)
 //   count(*) OVER (좌표): 그 좌표에 겹친 가게 수 (n). 화면은 n > 1 이면 '대표 외 n-1곳' 으로 보여준다
-const STORES_SQL = `
+export const STORES_SQL = `
   SELECT ST_AsMVT(t, 'stores', 4096, 'geom') AS tile FROM (
     SELECT ST_AsMVTGeom(g.geom_3857, b.env, 4096, 64, true) AS geom,
            g.store_id AS id, g.name, g.cert_count, g.n
@@ -38,7 +38,7 @@ const STORES_SQL = `
 
 // 격자로 묶기. ST_SnapToGrid 로 점을 칸에 떨어뜨리고, 같은 칸끼리 GROUP BY 해서 가운데 점과 개수를 낸다.
 // 격자 원점을 세계 끝(WORLD_ORIGIN)에 맞추면 칸 경계가 타일 경계와 딱 맞아, 한 칸이 두 타일에 걸치지 않는다.
-const GRID_SQL = `
+export const GRID_SQL = `
   SELECT ST_AsMVT(t, 'clusters', 4096, 'geom') AS tile FROM (
     SELECT ST_AsMVTGeom(ST_Centroid(ST_Collect(s.geom_3857)), b.env, 4096, 0, true) AS geom,
            count(*)::int AS n
