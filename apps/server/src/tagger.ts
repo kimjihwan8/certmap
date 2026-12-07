@@ -28,7 +28,8 @@ function load(): Promise<Loaded> {
       const opts = { local_files_only: true } as const;
       return {
         tokenizer: await AutoTokenizer.from_pretrained(NAME, opts),
-        model: await AutoModelForTokenClassification.from_pretrained(NAME, { ...opts, dtype: "fp32" }),   // 양자화 안 함 (47-3번)
+        // 정밀도: 기본 fp32. TAGGER_DTYPE=q8 이면 int8 판(model_quantized.onnx, tag_model.py quantize)으로 비교한다 (결정 61번)
+        model: await AutoModelForTokenClassification.from_pretrained(NAME, { ...opts, dtype: process.env.TAGGER_DTYPE === "q8" ? "q8" : "fp32" }),
       };
     } catch (err) {
       loaded = null;

@@ -94,22 +94,41 @@ tagger-roberta-base-v2,h17,판교 점심 만원이하,판교,점심 만원이하
 tagger-roberta-base-v2,h18,애기랑 갈만한 식당 놀이방 있는곳 수원 광교쪽이요,광교,애기 놀이방,광교,애기 놀이방,13,true,true,true,true
 tagger-roberta-base-v2,h19,동성로 떡볶이 맛짐 알려주세여,동성로,떡볶이,동성로,떡볶이,12,true,true,true,true
 tagger-roberta-base-v2,h20,강릉 초당순두부 마싰는곳,강릉,초당순두부,초당,순두부,12,false,true,false,false
-tagger,h01,강남역 파스타 맛집,강남역,파스타,강남역,파스타,218,true,true,true,true
-tagger,h02,홍대 분위기좋은 술집 추천좀,홍대,분위기 술집,홍대,분위기 술집,4,true,true,true,true
-tagger,h03,성수동,성수동,,성수동,,5,true,true,true,true
+tagger,h01,강남역 파스타 맛집,강남역,파스타,강남역,파스타,301,true,true,true,true
+tagger,h02,홍대 분위기좋은 술집 추천좀,홍대,분위기 술집,홍대,분위기 술집,5,true,true,true,true
+tagger,h03,성수동,성수동,,성수동,,6,true,true,true,true
 tagger,h04,해장국 24시간 하는곳,,해장국 24시간,,해장국 24시간,5,true,true,true,true
-tagger,h05,부모님 모시고 해운대에서 회 먹을만한 데 있을까요 너무 비싸지 않은 곳이면 좋겠어요,해운대,부모님 회 비싸지 않은,해운대,부모님 회 너무 비싸지 않은,6,true,true,false,true
+tagger,h05,부모님 모시고 해운대에서 회 먹을만한 데 있을까요 너무 비싸지 않은 곳이면 좋겠어요,해운대,부모님 회 비싸지 않은,해운대,부모님 회 너무 비싸지 않은,7,true,true,false,true
 tagger,h07,전주 한옥마을 비빔밥 어디가 젤 맛있어?,한옥마을,비빔밥,전주 한옥마을,비빔밥,5,false,true,true,true
 tagger,h08,서면 혼밥하기 좋은곳,서면,혼밥,서면,혼밥,5,true,true,true,true
 tagger,h09,비오는날 파전에 막걸리,,비오는날 파전 막걸리,,비오는날 파전 막걸리,5,true,true,true,true
-tagger,h10,을지로3가,을지로3가,,을지로3가,,5,true,true,true,true
-tagger,h11,제주 흑돼지 줄 안서는 곳?,제주,흑돼지 줄 안서는,제주,흑돼지 줄 안서는,5,true,true,true,true
-tagger,h12,교촌치킨 가까운데,,교촌치킨,,교촌치킨,4,true,true,true,true
+tagger,h10,을지로3가,을지로3가,,을지로3가,,6,true,true,true,true
+tagger,h11,제주 흑돼지 줄 안서는 곳?,제주,흑돼지 줄 안서는,제주,흑돼지 줄 안서는,6,true,true,true,true
+tagger,h12,교촌치킨 가까운데,,교촌치킨,,교촌치킨,5,true,true,true,true
 tagger,h13,성심당 본점 몇시까지 해요,,성심당 본점,,성심당 본점,5,true,true,true,true
-tagger,h14,여의도 회식장소 단체석 있는 데,여의도,회식 단체석,여의도,회식 단체석,4,true,true,true,true
-tagger,h15,소개팅 첫만남 조용한 레스토랑 ㅊㅊ,,소개팅 첫만남 조용한 레스토랑,만남,소개팅 조용한 레스토랑,5,false,true,false,false
-tagger,h16,경주 황리단길 카페말고 밥집,황리단길,,황리단길,,5,true,true,true,true
-tagger,h17,판교 점심 만원이하,판교,점심 만원이하,판교,점심 만원이하,6,true,true,true,true
-tagger,h18,애기랑 갈만한 식당 놀이방 있는곳 수원 광교쪽이요,광교,애기 놀이방,광교,애기 놀이방,6,true,true,true,true
-tagger,h19,동성로 떡볶이 맛짐 알려주세여,동성로,떡볶이,동성로,떡볶이,5,true,true,true,true
-tagger,h20,강릉 초당순두부 마싰는곳,강릉,초당순두부,초당,순두부,5,false,true,false,false
+tagger,h14,여의도 회식장소 단체석 있는 데,여의도,회식 단체석,여의도,회식 단체석,9,true,true,true,true
+tagger,h15,소개팅 첫만남 조용한 레스토랑 ㅊㅊ,,소개팅 첫만남 조용한 레스토랑,만남,소개팅 조용한 레스토랑,7,false,true,false,false
+tagger,h16,경주 황리단길 카페말고 밥집,황리단길,,황리단길,,8,true,true,true,true
+tagger,h17,판교 점심 만원이하,판교,점심 만원이하,판교,점심 만원이하,7,true,true,true,true
+tagger,h18,애기랑 갈만한 식당 놀이방 있는곳 수원 광교쪽이요,광교,애기 놀이방,광교,애기 놀이방,8,true,true,true,true
+tagger,h19,동성로 떡볶이 맛짐 알려주세여,동성로,떡볶이,동성로,떡볶이,7,true,true,true,true
+tagger,h20,강릉 초당순두부 마싰는곳,강릉,초당순두부,초당,순두부,6,false,true,false,false
+tagger@q8,h01,강남역 파스타 맛집,강남역,파스타,강남역,파스타,153,true,true,true,true
+tagger@q8,h02,홍대 분위기좋은 술집 추천좀,홍대,분위기 술집,홍대,분위기 술집,3,true,true,true,true
+tagger@q8,h03,성수동,성수동,,성수동,,2,true,true,true,true
+tagger@q8,h04,해장국 24시간 하는곳,,해장국 24시간,,해장국 24시간,3,true,true,true,true
+tagger@q8,h05,부모님 모시고 해운대에서 회 먹을만한 데 있을까요 너무 비싸지 않은 곳이면 좋겠어요,해운대,부모님 회 비싸지 않은,해운대,부모님 회 너무 비싸지 않은,5,true,true,false,true
+tagger@q8,h07,전주 한옥마을 비빔밥 어디가 젤 맛있어?,한옥마을,비빔밥,전주 한옥마을,비빔밥,3,false,true,true,true
+tagger@q8,h08,서면 혼밥하기 좋은곳,서면,혼밥,서면,혼밥,3,true,true,true,true
+tagger@q8,h09,비오는날 파전에 막걸리,,비오는날 파전 막걸리,,비오는날 파전 막걸리,3,true,true,true,true
+tagger@q8,h10,을지로3가,을지로3가,,을지로3가,,2,true,true,true,true
+tagger@q8,h11,제주 흑돼지 줄 안서는 곳?,제주,흑돼지 줄 안서는,제주,흑돼지 줄 안서는,3,true,true,true,true
+tagger@q8,h12,교촌치킨 가까운데,,교촌치킨,,교촌치킨,3,true,true,true,true
+tagger@q8,h13,성심당 본점 몇시까지 해요,,성심당 본점,,성심당 본점,3,true,true,true,true
+tagger@q8,h14,여의도 회식장소 단체석 있는 데,여의도,회식 단체석,여의도,회식 단체석,3,true,true,true,true
+tagger@q8,h15,소개팅 첫만남 조용한 레스토랑 ㅊㅊ,,소개팅 첫만남 조용한 레스토랑,,소개팅 조용한 레스토랑,3,true,true,false,false
+tagger@q8,h16,경주 황리단길 카페말고 밥집,황리단길,,황리단길,,3,true,true,true,true
+tagger@q8,h17,판교 점심 만원이하,판교,점심 만원이하,판교,점심 만원이하,2,true,true,true,true
+tagger@q8,h18,애기랑 갈만한 식당 놀이방 있는곳 수원 광교쪽이요,광교,애기 놀이방,광교,애기 놀이방,4,true,true,true,true
+tagger@q8,h19,동성로 떡볶이 맛짐 알려주세여,동성로,떡볶이,동성로,떡볶이,3,true,true,true,true
+tagger@q8,h20,강릉 초당순두부 마싰는곳,강릉,초당순두부,초당,순두부,2,false,true,false,false
