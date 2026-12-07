@@ -1,0 +1,55 @@
+{
+  "rule_v1": {
+    "n": 200,
+    "tp": 73,
+    "fp": 0,
+    "fn": 27,
+    "tn": 100,
+    "accuracy": 86.5,
+    "precision": 100,
+    "recall": 73,
+    "f1": 84.4,
+    "falseMatchRate": 0,
+    "note": "같은 건물 후보 전체를 보고 고른 결과"
+  },
+  "claude-haiku-5-5": {
+    "n": 200,
+    "tp": 82,
+    "fp": 2,
+    "fn": 18,
+    "tn": 98,
+    "accuracy": 90,
+    "precision": 97.6,
+    "recall": 82,
+    "f1": 89.1,
+    "falseMatchRate": 2,
+    "msMedian": 1450,
+    "totalSec": 45,
+    "tokens": {
+      "input": 165153,
+      "output": 21405
+    },
+    "refused": 0,
+    "measuredAt": "2026-12-04"
+  },
+  "claude-sonnet-5-5": {
+    "n": 200,
+    "tp": 85,
+    "fp": 1,
+    "fn": 15,
+    "tn": 99,
+    "accuracy": 92,
+    "precision": 98.8,
+    "recall": 85,
+    "f1": 91.4,
+    "falseMatchRate": 1,
+    "msMedian": 2136,
+    "totalSec": 95,
+    "tokens": {
+      "input": 165153,
+      "output": 21168
+    },
+    "refused": 0,
+    "measuredAt": "2026-12-04"
+  }
+}
