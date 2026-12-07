@@ -208,18 +208,19 @@ export function App() {
     [store],
   );
 
-  // 근처 목록 머리말: 어디 기준 · 몇 곳 · (칩이 2개 이상이면) 모두 만족한 곳 수
+  // 근처 목록 머리말: 어디 기준 · 몇 곳 · (칩이 2개 이상이면) 모두 만족한 곳 수.
+  // 아래 줄은 범위만. 정렬 기준 설명은 뺐다 — 화면에 글이 너무 많다 (사용자 지적, 결정 64번)
   function nearbyHead(): { title: string; sub: string } {
     const r = find.result;
     const where = placeName ? `${placeName} 근처` : "이 근처";
     if (!r) return { title: find.loading ? "찾는 중…" : where, sub: "" };
     const range = `${formatDistance(r.radius)} 안`;
     if (r.hits.length === 0) return { title: `${where}에 조건에 맞는 곳이 없어요`, sub: range };
-    if (r.conditions === 0) return { title: `${where} 인증 가게`, sub: `${range} · 여러 공공 목록에 실린 순` };
+    if (r.conditions === 0) return { title: `${where} 인증 가게`, sub: range };
     const all = r.hits.filter((h) => h.matched.length === r.conditions).length;
     return {
       title: r.conditions > 1 ? `${where} · 조건을 모두 만족 ${all}곳` : `${where} · ${r.hits.length}곳`,
-      sub: `${range} · 조건을 많이 만족한 순 → 실린 목록 수 → 거리`,
+      sub: range,
     };
   }
 
@@ -228,13 +229,20 @@ export function App() {
     <div className="app">
       <aside className="sidebar">
         <header className="sidebar-head">
-          <h1>검증된 식당 지도</h1>
+          <div className="brand">
+            <span className="logo" aria-hidden>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="#fff"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z" /></svg>
+            </span>
+            <h1>검증된 식당 지도</h1>
+          </div>
           <div className="search">
-            <span className="icon" aria-hidden>⌕</span>
+            <span className="icon" aria-hidden>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+            </span>
             <input
               type="text"
               value={query}
-              placeholder="가게 이름, 또는 문장으로 찾고 엔터"
+              placeholder="가게 이름이나 문장으로 검색"
               aria-label="검색"
               onChange={(e) => onQueryChange(e.target.value)}
               onKeyDown={onKeyDown}
@@ -281,7 +289,6 @@ export function App() {
               <div className="list-head">
                 <div>
                   <div className="title">{nameLoading ? "찾는 중…" : items.length ? `가게 ${items.length}곳` : "이 근처에서 가게를 찾지 못했어요"}</div>
-                  <div className="sub">가까운 순 · 엔터를 치면 문장으로 찾아요</div>
                 </div>
               </div>
               <StoreList items={items} active={navigated ? active : -1} hitSources={null} onPick={(it) => openStore(it.storeId)} onHover={setHover} />

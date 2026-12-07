@@ -6,7 +6,8 @@
  * - near: 장소만 쳤을 때. 그 근처 인증 가게 전부, 가까운 순.
  * 목록 모양은 다른 목록(StoreList)과 같다 — 인증 배지가 같은 자리에 보여야 비교하기 쉽다.
  * 맨 위: 이름에 친 글자가 들어간 가게 (규칙, 인증 없는 가게까지). 모델이 가게 이름을 장소로 잘라도 찾을 수 있게 (결정 43번)
- * 머리말 아래 작은 줄: 모델(태깅 모델 또는 Claude, 결정 48번)이 문장을 어떻게 읽었는지. 결과가 이상하면 원인을 볼 수 있다 (장소를 잘못 읽었나, 검색문이 이상한가)
+ * 모델(태깅 모델 또는 Claude, 결정 48번)이 문장을 어떻게 읽었는지는 머리말 제목에 이미 보인다 ('대전역 근처 “칼국수”').
+ * 그래서 따로 적던 '모델이 읽은 것' 줄은 뺐다 (결정 64번)
  */
 import { useState } from "react";
 import type { AskResult } from "./api";
@@ -35,16 +36,14 @@ export function VibeSection({ text, result, onPick, onHover }: {
   const where = result.radius ? `${formatDistance(result.radius)} 안` : "전국";
   const n = result.hits.length.toLocaleString();
   const title = result.mode === "near" ? `${place} 근처 인증 가게 ${n}곳` : `${place} 근처 “${u.query}” ${n}곳`;
-  const sub = result.mode === "near" ? `${where} · 가까운 순` : `${where} · 비슷한 순 · 틀린 곳도 섞여 있어요`;
-  // 거리 기준: 장소를 찾았으면 그 장소, 아니면 지도 중심
-  const from = result.place ? result.place.name : "지도 중심";
+  const sub = `${where} · ${((result.ms.parse + result.ms.search) / 1000).toFixed(1)}초`;
   const items: ListItem[] = result.hits.map((h) => ({
     storeId: h.storeId, name: h.name, branch: h.branch, category: h.category, place: h.sgg,
-    distance: h.distance, sources: h.sources, why: h.why, from: from,
+    distance: h.distance, sources: h.sources, why: h.why,
   }));
   const named: ListItem[] = result.nameHits.map((h) => ({
     storeId: h.storeId, name: h.name, branch: h.branch, category: h.category, place: h.sgg,
-    distance: h.distance, sources: h.sources, mark: text.replace(/\s+/g, ""), from: "지도 중심",
+    distance: h.distance, sources: h.sources, mark: text.replace(/\s+/g, ""),
   }));
   // 아래(문장·근처) 결과가 있으면 이름 결과는 3곳만 먼저 (대전역을 치면 이름에 '대전역'이 든 가게 15곳이 근처 목록을 밀어낸다)
   const both = named.length > 0 && result.hits.length > 0;
@@ -56,7 +55,7 @@ export function VibeSection({ text, result, onPick, onHover }: {
           <div className="list-head">
             <div>
               <div className="title">이름에 “{text}”이(가) 들어간 가게 {named.length}곳</div>
-              <div className="sub">지도 중심에서 가까운 순 · 인증 없는 가게도 나와요</div>
+              <div className="sub">인증 없는 가게도 나와요</div>
             </div>
           </div>
           <StoreList items={shown} active={-1} hitSources={null} onPick={(it) => onPick(it.storeId)}
@@ -71,10 +70,6 @@ export function VibeSection({ text, result, onPick, onHover }: {
         <div>
           <div className="title">{title}</div>
           <div className="sub">{sub}</div>
-          <div className="read">
-            {result.parser === "claude" ? "Claude가" : "태깅 모델이"} 읽은 것: 장소 {u.place ? `“${u.place}”` : "없음"} · 검색문 {u.query ? `“${u.query}”` : "없음"}
-            {" · "}{((result.ms.parse + result.ms.search) / 1000).toFixed(1)}초
-          </div>
         </div>
       </div>
       {result.hits.length === 0 && <p className="muted empty">{result.mode === "near" ? "그런 장소를 찾지 못했어요" : "비슷한 가게를 찾지 못했어요. 다른 말로 찾아보세요"}</p>}

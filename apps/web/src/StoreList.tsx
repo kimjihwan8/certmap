@@ -17,7 +17,6 @@ export interface ListItem {
   score?: { got: number; of: number };   // 조건 몇 개 중 몇 개를 만족했는지
   why?: { kind: string; text: string; how: "글자" | "뜻" } | null;   // 문장 검색: 가게 글의 어느 조각이 걸렸나
   mark?: string;               // 이름 검색: 이름에서 굵게 칠할 글자 (친 글자)
-  from?: string;               // 거리 기준 장소 ('대전역') → '대전역에서 1.2km'
 }
 
 /** 이름에서 친 글자를 굵게. 띄어쓰기가 달라서 못 찾으면 그대로 */
@@ -55,7 +54,7 @@ export function StoreList({ items, active, hitSources, onPick, onHover }: {
             )}
           </div>
           <div className="info-row">
-            {[it.distance !== undefined && (it.from ? `${it.from}에서 ${formatDistance(it.distance)}` : formatDistance(it.distance)), it.place].filter(Boolean).join(" · ")}
+            {[it.distance !== undefined && formatDistance(it.distance), it.place].filter(Boolean).join(" · ")}
             {it.category && <span className={it.categoryHit ? "category hit" : "category"}>{it.category}</span>}
           </div>
           <div className="badges">
@@ -70,11 +69,11 @@ export function StoreList({ items, active, hitSources, onPick, onHover }: {
               );
             })}
           </div>
-          {it.why && (
+          {/* 이름·업종으로 걸렸으면 위 줄에 이미 보이니 이유 칸을 안 띄운다. 메뉴·소개글처럼 안 보이는 글에 걸렸을 때만 (결정 64번) */}
+          {it.why && it.why.kind !== "이름" && it.why.kind !== "업종" && (
             <div className="why">
               <span className="why-kind">{it.why.kind}</span>
               <span className="why-text">{it.why.text}</span>
-              <span className="why-how">{it.why.how === "글자" ? "글자가 같아요" : "뜻이 비슷해요"}</span>
             </div>
           )}
         </li>
