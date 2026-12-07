@@ -5,7 +5,8 @@
  *
  * 하는 일:
  *   1. 아직 벡터가 없는 문서를 BATCH 개씩 꺼내 임베딩한다 (packages/embed — 서버 검색과 같은 모델)
- *   2. 다 채우면 HNSW 색인을 만든다. 색인이 없으면 검색할 때마다 모든 벡터와 거리를 재야 한다
+ *   2. 벡터 색인(HNSW)은 만들지 않는다 (결정 59번). 검색은 반경 안(수천 곳)이나 전국(7.7만 곳)의 유사도를 전부 정확히 재서
+ *      색인을 쓰지 않는데, 색인만 588MB 를 차지했다. 전국 7.7만 곳을 다 재도 약 0.3초다
  */
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
@@ -45,12 +46,11 @@ async function main() {
     }
     console.log(`\n  ${((Date.now() - started) / 1000).toFixed(1)}초`);
 
-    // 코사인 거리용 HNSW 색인. 문서가 수만 개로 늘어도 가까운 벡터를 빠르게 찾는다
+    // 예전에 만든 HNSW 색인이 남아 있으면 지운다 (결정 59번)
     await db.query("DROP INDEX IF EXISTS store_texts_embedding_idx");
-    await db.query("CREATE INDEX store_texts_embedding_idx ON store_texts USING hnsw (embedding vector_cosine_ops)");
     await db.query("ANALYZE store_texts");
     const n = await db.query("SELECT count(*)::int AS n FROM store_texts WHERE embedding IS NOT NULL");
-    console.log(`벡터 있는 문서 ${n.rows[0].n.toLocaleString()}개, 색인 완료`);
+    console.log(`벡터 있는 문서 ${n.rows[0].n.toLocaleString()}개`);
   } finally {
     await db.end();
   }

@@ -112,8 +112,8 @@ export async function searchVibe(p: {
     FROM store_texts t JOIN stores s USING (store_id), (SELECT ST_MakePoint($2, $3)::geography AS g) c
     WHERE s.geom IS NOT NULL ${chipFilter} ${withinRadius ? `AND ST_DWithin(s.geom, c.g, ${radiusParam})` : ""}`;
   // 유사도를 반경 안의 모든 가게에 대해 정확히 잰 뒤 기준으로 거른다.
-  // MATERIALIZED: 'ORDER BY 거리 LIMIT' 모양이면 Postgres 가 HNSW 색인을 쓰는데, 색인은 한 번에 40곳 남짓만 꺼내서
-  // 기준을 넘는 곳이 더 있어도 잘린다. 반경 안 가게는 수천 곳이라 다 재도 빠르다
+  // MATERIALIZED: 유사도를 먼저 전부 잰 다음에 거르고 정렬하게 순서를 고정한다. 벡터 색인(HNSW)을 다시 만들어도
+  // Postgres 가 그 색인으로 40곳 남짓만 꺼내 잘리는 일이 없게 (결정 59번에서 색인은 지웠다). 반경 안 가게는 수천 곳이라 다 재도 빠르다
   const ranked = (withinRadius: boolean) => `
     WITH c AS MATERIALIZED (${sql(withinRadius).replace("t.text,", `t.text, 1 - (t.embedding <=> $1::vector) AS sim, ${lit} AS lit,`)})
     SELECT * FROM c WHERE lit OR sim >= ${MIN_SIM} ORDER BY lit DESC, sim DESC LIMIT ${MAX_HITS}`;

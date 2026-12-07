@@ -1,0 +1,95 @@
+{
+  "e5-small@fp32": {
+    "model": "Xenova/multilingual-e5-small",
+    "dtype": "fp32",
+    "dim": 384,
+    "fileMb": 470,
+    "loadMs": 445,
+    "docsPerSec": null,
+    "queryMsMedian": 2.3,
+    "rssStartMb": 221,
+    "rssServeMb": 1610,
+    "rssBatchMb": null,
+    "vsFp32": null,
+    "measuredAt": "2026-12-05"
+  },
+  "e5-base@fp32": {
+    "model": "Xenova/multilingual-e5-base",
+    "dtype": "fp32",
+    "dim": 768,
+    "fileMb": 1110,
+    "loadMs": 2590,
+    "docsPerSec": null,
+    "queryMsMedian": 9.5,
+    "rssStartMb": 297,
+    "rssServeMb": 961,
+    "rssBatchMb": null,
+    "vsFp32": null,
+    "measuredAt": "2026-12-05"
+  },
+  "bge-m3@fp32": {
+    "model": "Xenova/bge-m3",
+    "dtype": "fp32",
+    "dim": 1024,
+    "fileMb": 2268,
+    "loadMs": 1061,
+    "docsPerSec": null,
+    "queryMsMedian": 19.2,
+    "rssStartMb": 224,
+    "rssServeMb": 1653,
+    "rssBatchMb": null,
+    "vsFp32": null,
+    "measuredAt": "2026-12-05"
+  },
+  "bge-m3@fp16": {
+    "model": "Xenova/bge-m3",
+    "dtype": "fp16",
+    "dim": 1024,
+    "fileMb": 1134,
+    "loadMs": 2226,
+    "docsPerSec": null,
+    "queryMsMedian": 21.1,
+    "rssStartMb": 299,
+    "rssServeMb": 1972,
+    "rssBatchMb": null,
+    "vsFp32": {
+      "docCosine": 1,
+      "top5Overlap": 1
+    },
+    "measuredAt": "2026-12-05"
+  },
+  "bge-m3@q8": {
+    "model": "Xenova/bge-m3",
+    "dtype": "q8",
+    "dim": 1024,
+    "fileMb": 570,
+    "loadMs": 934,
+    "docsPerSec": null,
+    "queryMsMedian": 7.5,
+    "rssStartMb": 300,
+    "rssServeMb": 1842,
+    "rssBatchMb": null,
+    "vsFp32": {
+      "docCosine": 0.9873,
+      "top5Overlap": 0.82
+    },
+    "measuredAt": "2026-12-05"
+  },
+  "bge-m3@q4": {
+    "model": "Xenova/bge-m3",
+    "dtype": "q4",
+    "dim": 1024,
+    "fileMb": 1248,
+    "loadMs": 2280,
+    "docsPerSec": null,
+    "queryMsMedian": 18.5,
+    "rssStartMb": 225,
+    "rssServeMb": 1678,
+    "rssBatchMb": null,
+    "vsFp32": {
+      "docCosine": 0.9465,
+      "top5Overlap": 0.67
+    },
+    "measuredAt": "2026-12-05"
+  }
+}
