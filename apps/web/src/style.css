@@ -1,19 +1,24 @@
-/* 색은 토큰으로만 쓴다. 화면은 밝은 색 하나로 고정한다 — 지도 바탕이 밝으므로 사이드바도 맞춘다 (결정 36번) */
+/* 색은 토큰으로만 쓴다. 화면은 밝은 색 하나로 고정한다 — 지도 바탕이 밝으므로 사이드바도 맞춘다 (결정 36번)
+   강조색은 고춧가루 빨강. 지도의 다른 인증 가게(파란 점)와 검색 결과(빨간 점)가 서로 반대 색이라 잘 구별된다 */
 :root {
   --bg: #ffffff;
   --panel: #ffffff;
-  --text: #111827;
-  --muted: #6b7280;
-  --line: #e5e7eb;
-  --hover: #f3f6fb;
-  --active: #eaf1fe;
-  --note-bg: #fff7e6;
-  --accent: #2563eb;
-  --accent-soft: #e8f0fe;
+  --text: #1c1917;
+  --muted: #78716c;
+  --line: #efe9e3;
+  --hover: #faf6f2;
+  --active: #fff1ec;
+  --note-bg: #fff7ed;
+  --accent: #e8462b;
+  --accent-dark: #c2321b;
+  --accent-soft: #fde9e3;
   --red: #e5484d;
-  --warn: #b45309;
+  --warn: #c2410c;
   --error: #b42318;
   --shadow: 0 1px 2px #0000000d, 0 4px 12px #00000014;
+  --float-shadow: 0 12px 40px #3c1e0a29, 0 2px 6px #0000000f;
+  --sidebar-w: 392px;
+  --gap: 16px;
   color-scheme: light;
 }
 * { box-sizing: border-box; }
@@ -21,8 +26,9 @@ html, body, #root { height: 100%; margin: 0; }
 body {
   background: var(--bg);
   color: var(--text);
-  font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif;
+  font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
   -webkit-font-smoothing: antialiased;
+  letter-spacing: -0.2px;
 }
 button { font: inherit; color: inherit; }
 .muted { color: var(--muted); font-size: 12px; }
@@ -36,52 +42,60 @@ button { font: inherit; color: inherit; }
   display: flex; flex-direction: column; min-height: 0; min-width: 0; z-index: 1;   /* min-width 0: 칩 줄이 칸을 넓히지 않게 */
   background: var(--panel); border-right: 1px solid var(--line); box-shadow: 2px 0 8px #0000000a;
 }
-.sidebar-head { padding: 14px 16px 10px; border-bottom: 1px solid var(--line); }
-.sidebar-head h1 { margin: 0 0 10px; font-size: 16px; font-weight: 800; letter-spacing: -0.2px; }
+.sidebar-head { padding: 18px 18px 12px; border-bottom: 1px solid var(--line); }
 .sidebar-body { flex: 1; overflow-y: auto; }
+
+/* 로고 + 이름 */
+.brand { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.brand .logo {
+  flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 11px;
+  background: linear-gradient(140deg, #f2694a, var(--accent-dark)); box-shadow: 0 4px 10px #e8462b40;
+}
+.brand h1 { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -0.5px; }
 
 /* 검색창 */
 .search { position: relative; }
-.search .icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 18px; }
+.search .icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); display: flex; color: var(--muted); }
 .search input {
-  width: 100%; height: 44px; padding: 0 38px 0 36px; font-size: 15px;
-  border: 1.5px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--text);
+  width: 100%; height: 48px; padding: 0 40px 0 42px; font-size: 15px; font-family: inherit; letter-spacing: -0.2px;
+  border: 1.5px solid transparent; border-radius: 14px; background: #f6f2ee; color: var(--text);
+  transition: background .15s, border-color .15s, box-shadow .15s;
 }
-.search input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.search input::placeholder { color: #a8a29e; }
+.search input:focus { outline: none; background: var(--bg); border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
 .search .clear {
-  position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+  position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
   width: 30px; height: 30px; border: 0; border-radius: 50%; background: transparent; color: var(--muted); font-size: 20px; cursor: pointer;
 }
-.search .clear:hover { background: var(--hover); }
+.search .clear:hover { background: var(--line); }
 
 /* 조건 칩: 한 줄 가로 스크롤 */
-.filters { margin-top: 10px; }
+.filters { margin-top: 12px; }
 .chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
 .chips::-webkit-scrollbar { display: none; }
 .chip {
-  flex: none; height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px;
-  background: var(--bg); font-size: 13px; white-space: nowrap; cursor: pointer;
+  flex: none; height: 32px; padding: 0 13px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--bg); font-size: 13px; font-weight: 500; white-space: nowrap; cursor: pointer; transition: background .15s;
 }
 .chip:hover { background: var(--hover); }
 .chip.on { border-color: var(--accent); background: var(--accent); color: #fff; font-weight: 600; }
 .chip.clear { color: var(--muted); border-style: dashed; }
-.category-panel { margin-top: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+.category-panel { margin-top: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
 .category-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 8px; max-height: 220px; overflow-y: auto; font-size: 13px; }
 .category-grid label { display: flex; align-items: center; gap: 6px; padding: 4px 2px; cursor: pointer; }
 .category-grid label.on span:first-of-type { color: var(--accent); font-weight: 600; }
 .category-panel .done { margin-top: 8px; width: 100%; height: 32px; border: 1px solid var(--line); border-radius: 8px; background: transparent; cursor: pointer; }
 
 /* 목록 머리말 */
-.list-head { display: flex; align-items: center; gap: 10px; padding: 12px 16px 10px; border-bottom: 1px solid var(--line); }
+.list-head { display: flex; align-items: center; gap: 10px; padding: 14px 18px 12px; border-bottom: 1px solid var(--line); }
 .list-head .title { font-size: 14px; font-weight: 700; }
-.list-head .sub { margin-top: 2px; color: var(--muted); font-size: 12px; }
-/* 문장 검색 머리말: Claude 가 읽은 것을 작게 (결과가 이상할 때 원인을 볼 수 있게) */
+.list-head .sub { margin-top: 3px; color: var(--muted); font-size: 12px; }
+/* 문장 검색 머리말: 목록을 내려도 위에 붙어 있다 */
 .ask-head { position: sticky; top: 0; z-index: 1; background: var(--panel); }
-.ask-head .title { font-size: 15px; }
-.ask-head .read { margin-top: 6px; padding: 4px 8px; border-radius: 6px; background: var(--hover); color: var(--muted); font-size: 11.5px; }
-.empty { padding: 14px 16px; margin: 0; font-size: 13px; }
+.ask-head .title { font-size: 17px; font-weight: 800; letter-spacing: -0.5px; }
+.empty { padding: 14px 18px; margin: 0; font-size: 13px; }
 .more {
-  display: block; width: 100%; padding: 10px 16px; border: 0; border-bottom: 1px solid var(--line);
+  display: block; width: 100%; padding: 10px 18px; border: 0; border-bottom: 1px solid var(--line);
   background: var(--hover); color: var(--accent); font-size: 13px; text-align: left; cursor: pointer;
 }
 .back {
@@ -92,49 +106,48 @@ button { font: inherit; color: inherit; }
 
 /* 장소 (📍) */
 .place-list { margin: 0; padding: 0; list-style: none; border-bottom: 1px solid var(--line); }
-.place-list li { display: flex; align-items: center; gap: 10px; padding: 12px 16px; cursor: pointer; }
+.place-list li { display: flex; align-items: center; gap: 10px; padding: 12px 18px; cursor: pointer; }
 .place-list li:hover { background: var(--hover); }
 .place-list .name { font-weight: 700; font-size: 15px; }
 
 /* 가게 목록 */
 .store-list { margin: 0; padding: 0; list-style: none; }
-.store-list li { padding: 13px 16px; border-bottom: 1px solid var(--line); cursor: pointer; }
+.store-list li { padding: 15px 18px; border-bottom: 1px solid var(--line); cursor: pointer; transition: background .12s; }
 .store-list li:hover { background: var(--hover); }
 .store-list li.active { background: var(--active); }
 .store-list .title-row { display: flex; align-items: baseline; gap: 6px; }
-.store-list .name { font-size: 16px; font-weight: 700; }
+.store-list .name { font-size: 16px; font-weight: 700; letter-spacing: -0.4px; }
 .store-list .branch { color: var(--muted); font-size: 14px; }
 .store-list .score { margin-left: auto; padding: 1px 7px; border-radius: 999px; background: var(--hover); color: var(--muted); font-size: 11px; font-weight: 700; }
 .store-list .score.full { background: var(--accent); color: #fff; }
-.store-list .info-row { display: flex; flex-wrap: wrap; gap: 0 8px; margin-top: 3px; color: var(--muted); font-size: 13px; }
+.store-list .info-row { display: flex; flex-wrap: wrap; gap: 0 8px; margin-top: 4px; color: var(--muted); font-size: 13px; }
 .store-list .category.hit { color: var(--accent); font-weight: 600; }
-.badges { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 7px; }
+.badges { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
 .badge {
-  padding: 2px 8px; border-radius: 6px; font-size: 11.5px; font-weight: 600;
-  color: var(--c); background: color-mix(in srgb, var(--c) 13%, transparent);
+  padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
+  color: var(--c); background: color-mix(in srgb, var(--c) 11%, transparent);
 }
 .badge.dim { opacity: 0.35; }
-/* 문장 검색 이유: 가게 글의 어느 조각이 걸렸나 (종류 · 조각 · 글자/뜻) */
+/* 문장 검색 이유: 가게 글의 어느 조각이 걸렸나 (종류 · 조각) */
 .store-list .why {
-  display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin: 8px 0 0; padding: 6px 10px;
-  border-radius: 8px; background: var(--note-bg); font-size: 13px; line-height: 1.5;
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin: 10px 0 0; padding: 7px 11px;
+  border-radius: 10px; background: var(--note-bg); font-size: 13px; line-height: 1.5;
 }
 .store-list .why-kind { flex: none; font-weight: 700; color: var(--warn); }
 .store-list .why-text { flex: 1 1 auto; min-width: 0; color: var(--text); }
-.store-list .why-how { flex: none; margin-left: auto; color: var(--muted); font-size: 11.5px; }
 .store-list mark { background: none; color: var(--accent); }
 .badge.none { color: var(--muted); background: transparent; border: 1px solid var(--line); font-weight: 400; }
 
 /* 가게 상세 */
-.detail { padding: 14px 16px 28px; }
-.detail h2 { margin: 14px 0 4px; font-size: 22px; letter-spacing: -0.3px; }
+.detail { padding: 14px 18px 28px; }
+.detail h2 { margin: 14px 0 4px; font-size: 22px; letter-spacing: -0.5px; }
 .detail .branch { color: var(--muted); font-weight: 500; font-size: 16px; }
 .detail .meta { margin: 0; color: var(--muted); font-size: 13px; }
 .detail .addr { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; font-size: 14px; }
 .link { padding: 0; border: 0; background: none; color: var(--accent); font-size: 12px; cursor: pointer; }
 .actions { display: flex; gap: 8px; margin: 12px 0 4px; }
 .actions a {
-  flex: 1; padding: 9px 0; border: 1px solid var(--line); border-radius: 8px; text-align: center;
+  flex: 1; padding: 10px 0; border: 1px solid var(--line); border-radius: 10px; text-align: center;
   color: var(--text); font-size: 13px; text-decoration: none;
 }
 .actions a:hover { background: var(--hover); }
@@ -143,7 +156,7 @@ button { font: inherit; color: inherit; }
 .detail .none { margin: 0; color: var(--muted); font-size: 14px; }
 .certs { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .certs li {
-  padding: 10px 12px; border-radius: 10px; font-size: 14px;
+  padding: 10px 12px; border-radius: 12px; font-size: 14px;
   border: 1px solid var(--line); border-left: 4px solid var(--c);
 }
 .certs strong { color: var(--c); }
@@ -152,17 +165,17 @@ button { font: inherit; color: inherit; }
 .certs .menu { margin-top: 4px; font-size: 13px; }
 .building-link {
   display: block; width: 100%; margin-top: 16px; padding: 11px 12px; text-align: left;
-  border: 1px solid var(--line); border-radius: 10px; background: transparent; color: var(--accent);
+  border: 1px solid var(--line); border-radius: 12px; background: transparent; color: var(--accent);
   font-size: 14px; cursor: pointer;
 }
 .building-link:hover { background: var(--hover); }
 
-.error { margin: 12px 16px; padding: 8px 12px; border-radius: 8px; background: var(--error); color: #fff; font-size: 13px; }
+.error { margin: 12px 18px; padding: 8px 12px; border-radius: 8px; background: var(--error); color: #fff; font-size: 13px; }
 
 /* 지도 범례 (지도 왼쪽 아래) */
 .legend {
-  position: absolute; left: 12px; bottom: 12px; display: flex; gap: 10px; padding: 7px 10px;
-  border-radius: 10px; background: var(--panel); box-shadow: var(--shadow); font-size: 12px; color: var(--muted);
+  position: absolute; left: 12px; bottom: 12px; display: flex; gap: 12px; padding: 8px 14px;
+  border-radius: 999px; background: #ffffffe6; backdrop-filter: blur(8px); box-shadow: var(--shadow); font-size: 12px; color: var(--muted);
 }
 .legend span { display: inline-flex; align-items: center; gap: 5px; }
 .legend i {
@@ -171,11 +184,28 @@ button { font: inherit; color: inherit; }
 }
 .legend i.n { width: 17px; height: 17px; }
 
-/* 고른 가게 핀 아래 이름표. 지도 위에 직접 얹히므로 밝은/어두운 모드와 상관없이 핀과 같은 빨강 바탕 */
+/* 지도 확대·내 위치 버튼: 둥근 모서리와 그림자를 사이드바와 맞춘다 */
+.maplibregl-ctrl-top-right .maplibregl-ctrl { margin: 16px 16px 0 0; }
+.maplibregl-ctrl-group { border-radius: 12px !important; box-shadow: var(--shadow) !important; overflow: hidden; }
+.maplibregl-ctrl-group button { width: 36px; height: 36px; }
+
+/* 고른 가게 핀 아래 이름표. 지도 위에 직접 얹히므로 핀과 같은 빨강 바탕 */
 .pin-label {
-  padding: 3px 8px; border-radius: 6px; background: var(--red); color: #fff;
-  font-size: 13px; font-weight: 700; white-space: nowrap; box-shadow: 0 1px 4px #0004;
+  padding: 4px 10px; border-radius: 8px; background: var(--red); color: #fff;
+  font-size: 13px; font-weight: 700; white-space: nowrap; box-shadow: 0 2px 8px #0004;
   pointer-events: none;
+}
+
+/* 넓은 화면: 지도를 화면 전체에 깔고 사이드바를 그 위에 띄운다. 지도가 넓어 보이고 사이드바는 카드처럼 보인다.
+   사이드바가 가린 만큼 지도에 왼쪽 여백을 준다 (MapView 의 SIDEBAR_SPACE) — 그래야 지도 중심과 결과 맞추기가 보이는 자리 기준이 된다 */
+@media (min-width: 721px) {
+  .app { display: block; position: relative; }
+  .map-wrap { position: absolute; inset: 0; }
+  .sidebar {
+    position: absolute; top: var(--gap); left: var(--gap); bottom: var(--gap); width: var(--sidebar-w);
+    border: 0; border-radius: 22px; box-shadow: var(--float-shadow); overflow: hidden;
+  }
+  .legend { left: calc(var(--sidebar-w) + var(--gap) * 2); bottom: var(--gap); }
 }
 
 /* 휴대폰: 지도가 위, 사이드바가 아래 절반 */
@@ -184,6 +214,6 @@ button { font: inherit; color: inherit; }
   .map-wrap { grid-row: 1; }
   .sidebar { grid-row: 2; border-right: 0; border-top: 1px solid var(--line); box-shadow: 0 -2px 8px #0000000f; }
   .sidebar-head { padding: 10px 12px 8px; }
-  .sidebar-head h1 { display: none; }
+  .brand { display: none; }
   .legend { display: none; }
 }

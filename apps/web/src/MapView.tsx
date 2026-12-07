@@ -19,6 +19,10 @@ const GRID_MAX_ZOOM = 12;
 // 처음 보여줄 곳: 대전역. 지금까지 모든 예시가 대전역이라서
 const START = { center: [127.4342, 36.3324] as [number, number], zoom: 14 };
 const FONT = ["Noto Sans Regular"];
+// 넓은 화면에서는 사이드바가 지도 왼쪽 위에 떠 있다 (style.css 의 --gap + --sidebar-w + --gap).
+// 그만큼 지도에 왼쪽 여백을 줘서, 지도 중심·결과 맞추기·가게로 날아가기가 사이드바에 안 가린 자리 기준이 되게 한다
+const SIDEBAR_SPACE = 16 + 392 + 16;
+const WIDE = "(min-width: 721px)";
 
 // 바탕 지도는 항상 밝은 positron (OSM 기반, 무료·키 없음). 흐린 색이라 우리 점이 잘 보인다.
 // 예전에는 시스템이 다크 모드면 어두운 바탕을 썼는데, 어두운 바탕에 파란 점이 빽빽하면 눈이 아프다 (사용자 지적, 결정 36번)
@@ -100,6 +104,10 @@ export function MapView({ onSelect, onReady, selected, results, highlight, area,
     // 지도 출처 표시는 접히는 ⓘ 버튼으로 (휴대폰에서 펼쳐 두면 지도 아래쪽을 크게 가린다)
     const map = new MapLibre({ container: container.current!, style: THEME.basemap, attributionControl: { compact: true }, ...START });
     mapRef.current = map;
+    const wide = matchMedia(WIDE);
+    const pad = () => map.setPadding({ top: 0, right: 0, bottom: 0, left: wide.matches ? SIDEBAR_SPACE : 0 });
+    pad();
+    wide.addEventListener("change", pad);
     onReady(map);
     map.addControl(new NavigationControl({ showCompass: false }), "top-right");
     // 내 위치: 누르면 지도가 내 위치로 가고, 목록도 그 자리 기준으로 다시 찾는다 (moveend)
@@ -235,7 +243,10 @@ export function MapView({ onSelect, onReady, selected, results, highlight, area,
       map.on("mouseenter", layer, () => (map.getCanvas().style.cursor = "pointer"));
       map.on("mouseleave", layer, () => (map.getCanvas().style.cursor = ""));
     }
-    return () => map.remove();
+    return () => {
+      wide.removeEventListener("change", pad);
+      map.remove();
+    };
   }, []);   // 지도는 처음 한 번만 만든다 (onReady 는 App 에서 useCallback 으로 고정돼 있다)
 
   useEffect(applyOverlays, [results, highlight, area]);
@@ -280,7 +291,7 @@ export function MapView({ onSelect, onReady, selected, results, highlight, area,
       <div className="legend" aria-label="범례">
         {results.length > 0 ? (
           <>
-            <span><i style={{ background: RED }} />검색 결과 {results.length.toLocaleString()}곳</span>
+            <span><i style={{ background: RED }} />검색 결과</span>
             <span><i style={{ background: THEME.dots[1], opacity: 0.35 }} />다른 인증 가게</span>
           </>
         ) : (
