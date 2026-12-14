@@ -66,6 +66,33 @@ export async function searchStores(q: string, lat: number, lon: number): Promise
 }
 
 /**
+ * 친 글자가 가게 이름인지 (규칙). 결정 일지 66번.
+ * 이름에 검색어가 든 가게 중, 이름이 검색어와 정확히 같은 가게가 5% 이상이면 가게 이름으로 본다.
+ *   가게 이름: 스타벅스 94%, 명랑핫도그 40%, 장충동왕족발 23%, 성심당 17%, 빽다방 5.7%
+ *   업종·음식: 카페 0.4%, 맛집 1.8%, 짜장면 3.9%, 국밥·치킨·칼국수 0.1% 이하
+ *   장소: 해운대 3.2%, 명동 1.0%, 대전역·성수동 0%
+ * 입력 82개 중 틀린 것: '중국집'(46%, 이름이 그냥 '중국집'인 가게가 57곳)을 가게 이름으로 본다.
+ * 이름이 데이터에 없거나('을지면옥') 지점명까지 이름에 붙어 있는('맥도날드' 정확히 같은 이름 0곳) 가게는 못 알아본다.
+ * '카페'처럼 흔한 단어는 2.7만 곳을 다 세지 않는다: 5% 를 넘으려면 '정확히 같은 수 × 20'곳 안에 끝나야 하므로 거기까지만 센다
+ */
+const NAME_RATIO = 0.05;
+export async function looksLikeStoreName(q: string): Promise<boolean> {
+  const text = q.toLowerCase().replace(/\s+/g, "");
+  if (text.length < 2) return false;
+  const { rows: [{ exact }] } = await pool.query(
+    "SELECT count(*)::int AS exact FROM stores WHERE replace(lower(name), ' ', '') = $1",
+    [text],
+  );
+  if (exact === 0) return false;
+  const cap = Math.floor(exact / NAME_RATIO);
+  const { rows: [{ contains }] } = await pool.query(
+    "SELECT count(*)::int AS contains FROM (SELECT 1 FROM stores WHERE search_text LIKE $1 LIMIT $2) t",
+    [toPattern(q), cap + 1],
+  );
+  return contains <= cap;
+}
+
+/**
  * 장소 찾기: 상가 가게 데이터에서 이름이 검색어와 정확히 같은 곳 (규칙). 결정 일지 11·41·53번.
  * 좌표는 그렇게 찾은 가게들의 평균. LLM 이나 지도 API 에 묻지 않고 우리 데이터에서 찾는다.
  * 어느 칸을 보나 (사용자 제안으로 3~5를 더했다. 결정 53번):

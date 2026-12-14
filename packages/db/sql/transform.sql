@@ -112,6 +112,8 @@ CREATE INDEX certs_store_idx ON certs (store_id);                   -- 가게 �
 -- 상호 검색 (LIKE '%딤섬%'). pg_bigm = 두 글자 조각 색인 (결정 57번). 전에 쓴 pg_trgm 은 세 글자 조각이라 두 글자 검색에 못 썼다.
 -- 이 색인이 있으면 Postgres 가 드문 단어는 이 색인으로, 흔한 단어는 위치 색인으로 '가까운 순 꺼내기'를 알아서 고른다
 CREATE INDEX stores_bigm_idx ON stores USING gin (search_text gin_bigm_ops);
+-- 상호명 판단 ('성심당'이 가게 이름인지). search.ts 의 looksLikeStoreName 과 식이 같아야 색인을 쓴다 (결정 66번)
+CREATE INDEX stores_name_idx ON stores (replace(lower(name), ' ', ''));
 CREATE INDEX stores_bldg_idx ON stores (replace(bldg_name, ' ', '')) WHERE bldg_name IS NOT NULL;  -- 장소 검색 ('대전역' = 건물 이름)
 -- 장소 검색 ('은행동' = 동 이름). '성수동1가'·'성수동2가'는 '성수동'으로 묶어 찾는다 (search.ts 와 같은 식이어야 색인을 쓴다)
 CREATE INDEX stores_dong_idx ON stores (regexp_replace(dong, '[0-9]+가$', '')) WHERE dong IS NOT NULL;
